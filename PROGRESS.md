@@ -17,7 +17,7 @@ Thời gian ghi theo giờ VN (UTC+7). Nhánh làm việc: `claude/keyhaus-build
 
 | Phase | Trạng thái | Bắt đầu | Xong | Cổng kiểm tra | Ghi chú |
 |---|---|---|---|---|---|
-| 0 | chưa làm | | | | |
+| 0 | xanh | 12-19 00:42 | 12-19 00:53 | check ✓ | Scaffold Next 16.5.3, MySQL compose healthy, unit 10/10, int 4/4 |
 | 1 | chưa làm | | | | |
 | 2 | chưa làm | | | | |
 | 3 | chưa làm | | | | |
