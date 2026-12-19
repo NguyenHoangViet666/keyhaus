@@ -54,3 +54,8 @@
 - Vitest project `integration`: nạp `.env` qua `tests/setup/load-env.ts`, chạy tuần tự từng file (`fileParallelism: false`) vì các file dùng chung DB `keyhaus_test`. Có một test thật kiểm tra DB test (đúng tên DB, utf8mb4_unicode_ci, UTC).
 - Playwright: chỉ project `chromium`, `workers: 1` (luồng e2e dùng chung DB), `webServer` = `npm run build && npm run start` (PLAN 12.3), locale `vi-VN`, timezone `Asia/Ho_Chi_Minh`. Có một smoke test trang chủ (`lang="vi"`, title chứa KeyHaus).
 - Trang chủ và font Geist mặc định giữ nguyên (DoD Phase 0 là "lên trang mặc định"). Chỉ đổi `lang="vi"` và metadata sang KeyHaus. Font Be Vietnam Pro/JetBrains Mono và token thiết kế để Phase 2.
+
+## 2026-12-19: Push nhánh `claude/keyhaus-build` khi tạm dừng
+- Bối cảnh: người dùng bảo tạm dừng giữa Phase 1. Môi trường cloud có hook yêu cầu commit và push mọi thay đổi trước khi dừng. Container của phiên là tạm thời, không push thì có thể mất toàn bộ code.
+- Quyết định: lệch luật số 4 của PLAN (không `git push`). Commit phần dở của Phase 1 thành một commit `wip`, push nhánh `claude/keyhaus-build` lên `origin`. Không đụng `main`, không push tag, không force.
+- Hệ quả: Phase 1 trên remote là bản dở, chưa chạy cổng kiểm tra. Khi làm tiếp, commit hoàn chỉnh của Phase 1 sẽ nằm trên commit `wip` này.

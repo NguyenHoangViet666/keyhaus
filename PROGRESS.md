@@ -18,7 +18,7 @@ Thời gian ghi theo giờ VN (UTC+7). Nhánh làm việc: `claude/keyhaus-build
 | Phase | Trạng thái | Bắt đầu | Xong | Cổng kiểm tra | Ghi chú |
 |---|---|---|---|---|---|
 | 0 | xanh | 12-19 00:42 | 12-19 00:53 | check ✓ | Scaffold Next 16.5.3, MySQL compose healthy, unit 10/10, int 4/4 |
-| 1 | chưa làm | | | | |
+| 1 | đang làm | 12-19 00:53 | | | Tạm dừng 12-19 09:53 theo yêu cầu người dùng. Code dở chưa commit: schema, migration, client/tx, provinces, text.ts, seed + SVG, test unit/integration đã viết; chưa chạy cổng. Làm tiếp: hoàn thiện seed + test DoD, chạy check + test:int + db:reset |
 | 2 | chưa làm | | | | |
 | 3 | chưa làm | | | | |
 | 4 | chưa làm | | | | |

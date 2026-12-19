@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" role="img" aria-label="Bộ nhổ keycap và switch Mono Supply">
+<title>Bộ nhổ keycap và switch Mono Supply</title>
+<path d="M380 700 L380 330 Q380 230 470 230 Q560 230 560 330 L560 700" stroke="#9A9A9A" stroke-width="14" fill="none"/>
+<path d="M430 700 L430 360 Q430 300 470 300 Q510 300 510 360 L510 700" stroke="#9A9A9A" stroke-width="10" fill="none"/>
+<rect x="350" y="640" width="240" height="110" fill="#151515" rx="14"/>
+<path d="M700 700 L700 300 M800 700 L800 300" stroke="#7A7A7A" stroke-width="16" stroke-linecap="round"/>
+<path d="M690 300 L710 260 M790 300 L810 260" stroke="#7A7A7A" stroke-width="10" stroke-linecap="round"/>
+<rect x="670" y="620" width="160" height="120" fill="#FF5A1F" rx="14"/>
+</svg>

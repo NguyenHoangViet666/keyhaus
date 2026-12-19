@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" role="img" aria-label="Bộ lube switch Kitsune Works">
+<title>Bộ lube switch Kitsune Works</title>
+<rect x="330" y="420" width="280" height="260" fill="#E8E1CF" rx="18"/>
+<rect x="310" y="370" width="320" height="70" fill="#151515" rx="12"/>
+<rect x="360" y="520" width="220" height="80" fill="#FF5A1F"/>
+<path d="M720 700 L900 320" stroke="#151515" stroke-width="18" stroke-linecap="round"/>
+<polygon points="880,330 930,350 960,270 915,255" fill="#C9B48A"/>
+</svg>

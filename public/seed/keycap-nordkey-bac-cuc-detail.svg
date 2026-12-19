@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" role="img" aria-label="Keycap Nordkey Bắc Cực (cận cảnh)">
+<title>Keycap Nordkey Bắc Cực (cận cảnh)</title>
+<polygon points="250,620 550,620 510,330 290,350" fill="#F7F7F5"/>
+<polygon points="290,350 510,330 500,300 300,320" fill="#D2D2D0"/>
+<rect x="380" y="620" width="40" height="60" fill="#ADADAC"/>
+<rect x="690" y="300" width="300" height="300" fill="#C1C1BF" rx="36"/><rect x="714" y="315" width="252" height="240" fill="#F7F7F5" rx="30"/><text x="744" y="420.6" font-family="ui-monospace, monospace" font-size="96" fill="#20242A">K</text>
+<rect x="690" y="640" width="300" height="12" fill="#4A6A8A"/>
+</svg>

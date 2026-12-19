@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" role="img" aria-label="Keycap Mono Supply Bàn Cờ (cận cảnh)">
+<title>Keycap Mono Supply Bàn Cờ (cận cảnh)</title>
+<polygon points="250,620 550,620 510,330 290,350" fill="#F5F5F0"/>
+<polygon points="290,350 510,330 500,300 300,320" fill="#D0D0CC"/>
+<rect x="380" y="620" width="40" height="60" fill="#ACACA8"/>
+<rect x="690" y="300" width="300" height="300" fill="#BFBFBB" rx="36"/><rect x="714" y="315" width="252" height="240" fill="#F5F5F0" rx="30"/><text x="744" y="420.6" font-family="ui-monospace, monospace" font-size="96" fill="#1E1E22">K</text>
+<rect x="690" y="640" width="300" height="12" fill="#1E1E22"/>
+</svg>

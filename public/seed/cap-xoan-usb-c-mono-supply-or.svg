@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" role="img" aria-label="Cáp xoắn USB-C Mono Supply (Cam)">
+<title>Cáp xoắn USB-C Mono Supply (Cam)</title>
+<rect x="120" y="430" width="90" height="40" fill="#9A9A9A" rx="10"/>
+<rect x="210" y="438" width="40" height="24" fill="#C8C8C8" rx="4"/>
+<path d="M250 450 L420 450" stroke="#FF5A1F" stroke-width="16" stroke-linecap="round" fill="none"/>
+<ellipse cx="430" cy="450" rx="18" ry="44" stroke="#FF5A1F" stroke-width="12" fill="none"/>
+<ellipse cx="456" cy="450" rx="18" ry="44" stroke="#FF5A1F" stroke-width="12" fill="none"/>
+<ellipse cx="482" cy="450" rx="18" ry="44" stroke="#FF5A1F" stroke-width="12" fill="none"/>
+<ellipse cx="508" cy="450" rx="18" ry="44" stroke="#FF5A1F" stroke-width="12" fill="none"/>
+<ellipse cx="534" cy="450" rx="18" ry="44" stroke="#FF5A1F" stroke-width="12" fill="none"/>
+<ellipse cx="560" cy="450" rx="18" ry="44" stroke="#FF5A1F" stroke-width="12" fill="none"/>
+<ellipse cx="586" cy="450" rx="18" ry="44" stroke="#FF5A1F" stroke-width="12" fill="none"/>
+<ellipse cx="612" cy="450" rx="18" ry="44" stroke="#FF5A1F" stroke-width="12" fill="none"/>
+<ellipse cx="638" cy="450" rx="18" ry="44" stroke="#FF5A1F" stroke-width="12" fill="none"/>
+<ellipse cx="664" cy="450" rx="18" ry="44" stroke="#FF5A1F" stroke-width="12" fill="none"/>
+<ellipse cx="690" cy="450" rx="18" ry="44" stroke="#FF5A1F" stroke-width="12" fill="none"/>
+<ellipse cx="716" cy="450" rx="18" ry="44" stroke="#FF5A1F" stroke-width="12" fill="none"/>
+<path d="M730 450 L820 450" stroke="#FF5A1F" stroke-width="16" stroke-linecap="round" fill="none"/>
+<rect x="820" y="420" width="80" height="60" fill="#8C8C8C" rx="12"/>
+<rect x="900" y="428" width="30" height="44" fill="#FF5A1F" rx="6"/>
+<path d="M930 450 L1010 450" stroke="#FF5A1F" stroke-width="16" stroke-linecap="round" fill="none"/>
+<rect x="1010" y="432" width="60" height="36" fill="#9A9A9A" rx="8"/>
+<rect x="1070" y="440" width="20" height="20" fill="#C8C8C8" rx="3"/>
+</svg>
