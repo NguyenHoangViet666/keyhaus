@@ -59,3 +59,15 @@
 - Bối cảnh: người dùng bảo tạm dừng giữa Phase 1. Môi trường cloud có hook yêu cầu commit và push mọi thay đổi trước khi dừng. Container của phiên là tạm thời, không push thì có thể mất toàn bộ code.
 - Quyết định: lệch luật số 4 của PLAN (không `git push`). Commit phần dở của Phase 1 thành một commit `wip`, push nhánh `claude/keyhaus-build` lên `origin`. Không đụng `main`, không push tag, không force.
 - Hệ quả: Phase 1 trên remote là bản dở, chưa chạy cổng kiểm tra. Khi làm tiếp, commit hoàn chỉnh của Phase 1 sẽ nằm trên commit `wip` này.
+
+## 2026-12-19: Các lựa chọn của Phase 1 (orchestrator ghi lại từ code, vì subagent Phase 1 dừng trước bước ghi)
+- Script `db:seed`, `db:reset`, `db:import-wards` chạy bằng `tsx --conditions=react-server`, để file có `import "server-only"` (db client, env) chạy được ngoài Next.
+- Seed idempotent kiểu "bỏ qua": nếu `admin@keyhaus.local` đã có thì seed trả về `skipped` và không ghi gì. Muốn làm lại từ đầu thì `npm run db:reset` (drop toàn bộ bảng của DB hiện tại, migrate, seed). Reset chỉ chạy trên DB tên `keyhaus*` và không chạy khi `NODE_ENV=production` (`src/lib/db/safety.ts`).
+- FULLTEXT trên `products.search_text` nằm ở migration viết tay `drizzle/0001_products_search_fulltext.sql`, vì drizzle-kit không khai báo được FULLTEXT.
+- `scripts/seed/order-math.ts` tạm chép luật tính tiền/coupon/điểm/ship để đơn lịch sử khớp mục 6. Có `TODO(phase-5)`: khi `src/lib/domain/{pricing,coupon,points,shipping}.ts` có rồi thì thay bằng lời gọi tới đó.
+- Bảng `wards` để trống đúng mục 6.8. `scripts/import-wards.ts` đọc CSV header `province_code,name`, kiểm tra cả file trước khi ghi, bỏ qua dòng đã có.
+
+## 2026-12-19: Merge `claude/keyhaus-build` vào `main` sau Phase 1
+- Bối cảnh: người dùng nhắn "xong thì merge, xong tiếp tục" khi Phase 1 đang dở.
+- Quyết định: lệch luật số 4 theo yêu cầu trực tiếp của người dùng. Phase 1 xanh thì fast-forward `main` lên commit đã tag `phase-1` và push `main`. Chỉ fast-forward, không force, không tạo PR, không push tag.
+- Hệ quả: `main` trên GitHub có Phase 0 + Phase 1. Các phase sau làm tiếp trên nhánh `claude/keyhaus-build` (push nhánh để khỏi mất code khi container bị thu hồi). Merge vào `main` lần nữa khi người dùng yêu cầu.

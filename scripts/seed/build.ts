@@ -72,14 +72,10 @@ import {
 } from "./order-math";
 import { Random } from "./random";
 import {
-  HERO_BANNER_HEIGHT,
-  HERO_BANNER_WIDTH,
   heroKeyboardBannerSvg,
   heroSwitchBannerSvg,
   PRODUCT_IMAGE_HEIGHT,
   PRODUCT_IMAGE_WIDTH,
-  STRIP_BANNER_HEIGHT,
-  STRIP_BANNER_WIDTH,
   stripBannerSvg,
 } from "./svg";
 
