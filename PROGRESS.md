@@ -19,8 +19,8 @@ Thời gian ghi theo giờ VN (UTC+7). Nhánh làm việc: `claude/keyhaus-build
 |---|---|---|---|---|---|
 | 0 | xanh | 12-19 00:42 | 12-19 00:53 | check ✓ | Scaffold Next 16.5.3, MySQL compose healthy, unit 10/10, int 4/4 |
 | 1 | xanh | 12-19 00:53 | 12-19 14:20 | check ✓ test:int ✓ | Schema 34 bảng + 2 migration (có FULLTEXT), pool/tx có retry deadlock, 34 tỉnh, text.normalize, seed mục 11. Unit 66/66, int 52/52. `db:reset` thật: 45 sản phẩm active + 1 draft, 164 biến thể, 4 tài khoản demo, 60 đơn; seed lần 2 tự bỏ qua. Có tạm dừng 09:53–14:10 theo yêu cầu người dùng. Merge vào `main` theo yêu cầu người dùng |
-| 2 | chưa làm | | | | |
-| 3 | chưa làm | | | | |
+| 2 | xanh | 12-19 14:22 | 12-19 14:39 | check ✓ test:int ✓ build ✓ | Token mục 10 + dark mode next-themes, 20+ component `ui/`, layout shop, `/dev/ui` (404 ở production, orchestrator đã thử), trang lỗi riêng. Unit 91/91, int 52/52, lint 0 warning. Thêm token chữ cho đủ tương phản (DECISIONS). Link `/c/*`, `/search`, `/account`, `/cart` còn 404 tới Phase 3–5 |
+| 3 | đang làm | 12-19 14:39 | | | |
 | 4 | chưa làm | | | | |
 | 5 | chưa làm | | | | |
 | 6 | chưa làm | | | | |
