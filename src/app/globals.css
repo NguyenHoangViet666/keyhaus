@@ -1,26 +1,211 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * KeyHaus design tokens (PLAN 10.2): a hardware catalogue / datasheet look.
+ * Ivory paper, black ink, 1px rules, one orange accent taken from an Escape keycap.
+ *
+ * Theme switching: next-themes puts `light` or `dark` on <html>. Without either
+ * class (JavaScript off, or the `global-error` document) the OS preference wins.
+ *
+ * `--*-text` tokens are text-safe versions of the accents: the PLAN colours are
+ * kept for fills, borders and icons, but some of them sit under 4.5:1 on paper
+ * when used as text (see DECISIONS.md, Phase 2 colour contrast).
+ */
+:root,
+.light {
+  color-scheme: light;
+  --paper: #f3f0e8;
+  --paper-2: #e9e5da;
+  --ink: #151515;
+  --ink-2: #55524a;
+  --rule: #cfc9ba;
+  --rule-strong: #857f72;
+  --signal: #ff5a1f;
+  --signal-ink: #151515;
+  --signal-text: #b03a0c;
+  --ok: #2f7d4f;
+  --ok-text: #276b43;
+  --warn: #b7791f;
+  --warn-text: #87570f;
+  --danger: #c2362b;
+  --danger-ink: #f3f0e8;
+  --danger-text: #a82e24;
+  --overlay: rgb(21 21 21 / 0.45);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+.dark {
+  color-scheme: dark;
+  --paper: #121211;
+  --paper-2: #1b1b19;
+  --ink: #edeae2;
+  --ink-2: #a29e94;
+  --rule: #34332f;
+  --rule-strong: #76716a;
+  --signal: #ff6b35;
+  --signal-ink: #151515;
+  --signal-text: #ff6b35;
+  --ok: #5bb97f;
+  --ok-text: #5bb97f;
+  --warn: #e0a84a;
+  --warn-text: #e0a84a;
+  --danger: #f0705f;
+  --danger-ink: #121211;
+  --danger-text: #f0705f;
+  --overlay: rgb(0 0 0 / 0.6);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not(.light) {
+    color-scheme: dark;
+    --paper: #121211;
+    --paper-2: #1b1b19;
+    --ink: #edeae2;
+    --ink-2: #a29e94;
+    --rule: #34332f;
+    --rule-strong: #76716a;
+    --signal: #ff6b35;
+    --signal-ink: #151515;
+    --signal-text: #ff6b35;
+    --ok: #5bb97f;
+    --ok-text: #5bb97f;
+    --warn: #e0a84a;
+    --warn-text: #e0a84a;
+    --danger: #f0705f;
+    --danger-ink: #121211;
+    --danger-text: #f0705f;
+    --overlay: rgb(0 0 0 / 0.6);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* `dark:` follows the class set by next-themes. Prefer tokens over `dark:`. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  /* Only the KeyHaus palette exists: no stray zinc/blue/purple utilities. */
+  --color-*: initial;
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-signal: var(--signal);
+  --color-signal-ink: var(--signal-ink);
+  --color-signal-text: var(--signal-text);
+  --color-ok: var(--ok);
+  --color-ok-text: var(--ok-text);
+  --color-warn: var(--warn);
+  --color-warn-text: var(--warn-text);
+  --color-danger: var(--danger);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-text: var(--danger-text);
+  --color-overlay: var(--overlay);
+
+  --font-sans:
+    var(--font-be-vietnam-pro), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono:
+    var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Consolas,
+    "Liberation Mono", monospace;
+
+  /* Only dialogs and drawers float; everything else is separated by rules. */
+  --shadow-*: initial;
+  --shadow-overlay: 0 24px 48px -12px rgb(0 0 0 / 0.35);
+
+  --animate-fade-in: kh-fade-in 150ms ease-out;
+  --animate-slide-in-right: kh-slide-in-right 150ms ease-out;
+  --animate-slide-in-left: kh-slide-in-left 150ms ease-out;
+  --animate-rise-in: kh-rise-in 150ms ease-out;
+
+  @keyframes kh-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes kh-slide-in-right {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes kh-slide-in-left {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes kh-rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
+
+@layer base {
+  html {
+    background-color: var(--paper);
+    color: var(--ink);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  /* One focus style everywhere: ink outline with a gap, never removed. */
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--signal);
+    color: var(--signal-ink);
+  }
+
+  /* A modal <dialog> does not stop the page behind it from scrolling. */
+  html:has(dialog[open]:modal) {
+    overflow: hidden;
+  }
+
+  ::backdrop {
+    background-color: var(--overlay);
+  }
+}
+
+/* Small uppercase mono label above headings and table groups (PLAN 10.2). */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Prices, SKUs and spec values line up like a datasheet. */
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

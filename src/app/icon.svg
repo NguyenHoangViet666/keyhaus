@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <title>KeyHaus</title>
+  <rect x="2" y="3" width="28" height="26" rx="2" fill="#151515"/>
+  <rect x="3.5" y="4.5" width="25" height="19" rx="1.5" fill="#FF5A1F"/>
+  <text x="7" y="15" font-family="ui-monospace, Menlo, monospace" font-size="8" font-weight="700" fill="#151515">esc</text>
+</svg>
