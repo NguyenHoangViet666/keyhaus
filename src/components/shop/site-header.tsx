@@ -1,8 +1,10 @@
-import { Heart, ShoppingBag, User } from "lucide-react";
+import { Heart, ShoppingBag } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 
+import { HeaderAccount, HeaderAccountFallback } from "./header-account";
 import { HeaderIconLink } from "./header-icon-link";
 import { Logo } from "./logo";
 import { MobileMenu } from "./mobile-menu";
@@ -11,8 +13,9 @@ import { SearchForm } from "./search-form";
 
 /**
  * Storefront header: logo, category menu, search, account/wishlist/cart.
- * Static for now; the signed-in state (Phase 3) and cart count (Phase 5)
- * will render inside <Suspense> so the shell stays prerendered (PLAN 2.2).
+ * The signed-in state renders inside <Suspense> so the rest of the header
+ * stays in the prerendered shell (PLAN 2.2); the cart count (Phase 5) will
+ * do the same.
  */
 export function SiteHeader() {
   return (
@@ -39,9 +42,9 @@ export function SiteHeader() {
 
           <div className="col-start-3 row-start-1 flex items-center justify-self-end">
             <ThemeToggle className="hidden lg:inline-flex" />
-            <HeaderIconLink href="/account" label="Tài khoản">
-              <User aria-hidden />
-            </HeaderIconLink>
+            <Suspense fallback={<HeaderAccountFallback />}>
+              <HeaderAccount />
+            </Suspense>
             <HeaderIconLink
               href="/account/wishlist"
               label="Yêu thích"
