@@ -138,3 +138,8 @@
 - Menu tài khoản chỉ liệt kê trang đã có (Tổng quan, Hồ sơ, Đổi mật khẩu, Đăng xuất); `TODO(phase-5..7)` cho địa chỉ, đơn hàng, đổi trả, yêu thích, điểm. Trang tổng quan hiện email, số điện thoại, điểm (kèm giá trị quy đổi), ngày tham gia, link "Vào trang quản trị" cho staff/admin; `TODO(phase-6)` cho đơn gần đây.
 - Logic thuần thêm vào `src/lib/domain`: `rate-limit.ts`, `datetime.ts` (định dạng giờ Việt Nam `Asia/Ho_Chi_Minh`, "14:05 19/12/2026"). Schema zod dùng chung ở `src/lib/validation/` (email chuẩn hoá chữ thường, tên gộp khoảng trắng, số điện thoại VN).
 - Test integration giả lập `next/headers`, `next/navigation`, `next/cache` (`tests/integration/helpers/next-request.ts`): mỗi "trình duyệt" có hũ cookie riêng, `redirect()`/`notFound()` ném tín hiệu để test bắt. Không đổi schema, không có migration mới.
+
+## 2026-12-21: Merge vào `main` sau Phase 2 và Phase 3
+- Bối cảnh: người dùng nhắn "ok, vậy merge luôn cho tôi" khi Phase 3 đang chạy.
+- Quyết định: fast-forward `main` trên GitHub lên commit đã xanh: Phase 2 (`e997adb`) ngay lúc đó, Phase 3 khi cổng kiểm tra xanh. Chỉ fast-forward, không force, không tạo PR, không push tag.
+- Hệ quả: `main` có Phase 0–3. Phase sau vẫn làm trên `claude/keyhaus-build`, merge khi người dùng yêu cầu.

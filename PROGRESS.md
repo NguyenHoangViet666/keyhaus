@@ -20,8 +20,8 @@ Thời gian ghi theo giờ VN (UTC+7). Nhánh làm việc: `claude/keyhaus-build
 | 0 | xanh | 12-19 00:42 | 12-19 00:53 | check ✓ | Scaffold Next 16.5.3, MySQL compose healthy, unit 10/10, int 4/4 |
 | 1 | xanh | 12-19 00:53 | 12-19 14:20 | check ✓ test:int ✓ | Schema 34 bảng + 2 migration (có FULLTEXT), pool/tx có retry deadlock, 34 tỉnh, text.normalize, seed mục 11. Unit 66/66, int 52/52. `db:reset` thật: 45 sản phẩm active + 1 draft, 164 biến thể, 4 tài khoản demo, 60 đơn; seed lần 2 tự bỏ qua. Có tạm dừng 09:53–14:10 theo yêu cầu người dùng. Merge vào `main` theo yêu cầu người dùng |
 | 2 | xanh | 12-19 14:22 | 12-19 14:39 | check ✓ test:int ✓ build ✓ | Token mục 10 + dark mode next-themes, 20+ component `ui/`, layout shop, `/dev/ui` (404 ở production, orchestrator đã thử), trang lỗi riêng. Unit 91/91, int 52/52, lint 0 warning. Thêm token chữ cho đủ tương phản (DECISIONS). Link `/c/*`, `/search`, `/account`, `/cart` còn 404 tới Phase 3–5 |
-| 3 | chưa làm | | | | Tạm dừng 12-19 14:41 theo yêu cầu người dùng, ngay sau khi Phase 2 xanh. Subagent Phase 3 vừa khởi động đã dừng, chưa có thay đổi nào. Làm tiếp: giao subagent mới cho Phase 3 |
-| 4 | chưa làm | | | | |
+| 3 | xanh | 12-21 13:43 | 12-21 14:17 | check ✓ test:int ✓ build ✓ | Session DB + cookie `kh_session`, đăng ký/đăng nhập/đăng xuất, quên + đặt lại + đổi mật khẩu, hồ sơ, rate-limit (khoá 15 phút sau 5 lần sai), mailer ghi outbox + `/dev/mailbox`, `proxy.ts`, header sau Suspense. Unit 153/153, int 97/97. Orchestrator thử `next start`: `/admin`, `/account/*` chưa đăng nhập → 307 login, `/dev/mailbox` → 404. Lưu ý: customer vào `/admin` thấy trang 404 nhưng mã HTTP là 200 vì 404 được stream (DECISIONS). Lần trước tạm dừng 12-19 14:41 |
+| 4 | chưa làm | | | | Dừng 12-21 14:17 theo yêu cầu người dùng sau khi Phase 3 xanh và đã push. Làm tiếp: giao subagent mới cho Phase 4 |
 | 5 | chưa làm | | | | |
 | 6 | chưa làm | | | | |
 | 7 | chưa làm | | | | |
