@@ -26,7 +26,7 @@ export function Table({
       role={regionLabel ? "region" : undefined}
       aria-label={regionLabel}
       tabIndex={0}
-      className="w-full overflow-x-auto border border-rule focus-visible:outline-offset-0"
+      className="relative w-full overflow-x-auto border border-rule focus-visible:outline-offset-0"
     >
       <table
         className={cn("w-full border-collapse text-left text-sm", className)}

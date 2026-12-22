@@ -19,8 +19,11 @@ export function useModalDialog(open: boolean, onClose: () => void) {
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+    if (!open) return;
+    if (!dialog.open) dialog.showModal();
+    // Also runs when the page is left: Next.js keeps the old route mounted but
+    // hidden, and a modal left open there would make the new page inert.
+    return () => dialog.close();
   }, [open]);
 
   useEffect(() => {
