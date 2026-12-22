@@ -8,7 +8,7 @@ import {
   varchar,
 } from "drizzle-orm/mysql-core";
 
-import { fk, id, timestamps } from "./columns";
+import { fk, id, money, timestamps } from "./columns";
 import { products, variants } from "./catalog";
 import { users } from "./users";
 
@@ -16,6 +16,7 @@ import { users } from "./users";
 
 /**
  * Either a user cart or a guest cart (cookie `kh_cart`), never both.
+ * `guest_token` holds the SHA-256 of the cookie, like `sessions.id`.
  * `user_id` has no ON DELETE action because MySQL forbids CHECK constraints on
  * columns with a referential action; users are locked, never deleted.
  */
@@ -48,6 +49,11 @@ export const cartItems = mysqlTable(
       .notNull()
       .references(() => variants.id, { onDelete: "cascade" }),
     quantity: int("quantity", { unsigned: true }).notNull(),
+    /**
+     * Unit price the customer last agreed to see, so the cart can say "Giá đã
+     * thay đổi từ X thành Y" (PLAN 6.10). Never used to compute an amount.
+     */
+    priceSeen: money("price_seen"),
     ...timestamps(),
   },
   (t) => [

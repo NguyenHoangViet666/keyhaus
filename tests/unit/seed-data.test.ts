@@ -4,14 +4,6 @@ import { PRODUCT_ATTRIBUTE_KEYS, type ProductAttributeKey } from "@/lib/domain/e
 import { slugify } from "@/lib/domain/text";
 
 import { BRANDS, CATEGORIES, PRODUCTS } from "../../scripts/seed/catalog";
-import {
-  couponDiscount,
-  floor1000,
-  isValidPointsUse,
-  pointsEarned,
-  shippingFee,
-  type SeedCoupon,
-} from "../../scripts/seed/order-math";
 import { Random } from "../../scripts/seed/random";
 import { keyboardTopSvg, mousePadSvg, stripBannerSvg } from "../../scripts/seed/svg";
 
@@ -116,49 +108,6 @@ describe("seed catalog", () => {
       }
       expect(product.description.length, product.slug).toBeGreaterThan(80);
     }
-  });
-});
-
-describe("seed order math (mirrors PLAN 6.3-6.6)", () => {
-  const coupon = (overrides: Partial<SeedCoupon>): SeedCoupon => ({
-    code: "X",
-    type: "percent",
-    value: 10,
-    maxDiscount: null,
-    minSubtotal: 0,
-    startsAt: new Date(0),
-    endsAt: new Date(0),
-    usageLimit: null,
-    perUserLimit: 1,
-    appliesToFlashSale: false,
-    ...overrides,
-  });
-
-  it("rounds discounts down to whole thousands", () => {
-    expect(floor1000(12_999)).toBe(12_000);
-    expect(couponDiscount(coupon({ value: 10 }), 1_234_567)).toBe(123_000);
-    expect(couponDiscount(coupon({ value: 10, maxDiscount: 100_000 }), 1_500_000)).toBe(100_000);
-    expect(couponDiscount(coupon({ type: "fixed", value: 50_000 }), 30_000)).toBe(30_000);
-    expect(couponDiscount(coupon({ type: "free_shipping", value: 0 }), 900_000)).toBe(0);
-  });
-
-  it("charges shipping by distance from the warehouse and by weight", () => {
-    expect(shippingFee("HY", "HY", 800)).toBe(20_000);
-    expect(shippingFee("HN", "HY", 1000)).toBe(30_000);
-    expect(shippingFee("HN", "HY", 1001)).toBe(35_000);
-    expect(shippingFee("HN", "HY", 2000)).toBe(40_000);
-    expect(shippingFee("HCM", "HY", 1600)).toBe(54_000);
-    expect(shippingFee("HY", "HY", 1500)).toBe(23_000);
-  });
-
-  it("validates points use and computes earned points", () => {
-    expect(isValidPointsUse(0, 100_000)).toBe(true);
-    expect(isValidPointsUse(40, 1_000_000)).toBe(false);
-    expect(isValidPointsUse(55, 1_000_000)).toBe(false);
-    expect(isValidPointsUse(500, 100_000)).toBe(true);
-    expect(isValidPointsUse(510, 100_000)).toBe(false);
-    expect(pointsEarned(1_259_000, 0)).toBe(125);
-    expect(pointsEarned(1_259_000, 10_000)).toBe(124);
   });
 });
 

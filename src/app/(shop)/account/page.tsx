@@ -11,13 +11,11 @@ import { requireUser } from "@/lib/auth/dal";
 import { STAFF_ROLES } from "@/lib/auth/types";
 import { formatDateVN } from "@/lib/domain/datetime";
 import { formatVnd } from "@/lib/domain/money";
+import { formatPoints, pointsToVnd } from "@/lib/domain/points";
 
 export const metadata: Metadata = {
   title: "Tổng quan",
 };
-
-/** 1 point = 100₫ (PLAN 6.4). */
-const POINT_VALUE = 100;
 
 export default function AccountPage() {
   return (
@@ -56,7 +54,7 @@ async function Overview() {
     },
     {
       label: "Điểm thưởng",
-      value: `${user.pointsBalance.toLocaleString("vi-VN")} điểm · ${formatVnd(user.pointsBalance * POINT_VALUE)}`,
+      value: `${formatPoints(user.pointsBalance)} · ${formatVnd(pointsToVnd(user.pointsBalance))}`,
       mono: true,
     },
     { label: "Thành viên từ", value: formatDateVN(user.createdAt), mono: true },

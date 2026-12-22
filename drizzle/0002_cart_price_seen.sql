@@ -1,0 +1,1 @@
+ALTER TABLE `cart_items` ADD `price_seen` int unsigned;

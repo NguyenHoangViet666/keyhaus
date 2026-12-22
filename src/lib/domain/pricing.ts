@@ -1,12 +1,24 @@
+import {
+  checkCoupon,
+  couponDiscount as discountOf,
+  couponEligibleSubtotal,
+  type CouponRejection,
+  type CouponTerms,
+} from "./coupon";
+import { earnedPoints, pointsToVnd, resolvePointsUse } from "./points";
+import {
+  baseShippingFee,
+  isFreeShippingAmount,
+  type ShippingRoute,
+} from "./shipping";
+
 /**
- * Price of one variant at a moment in time (PLAN 6.1). Pure functions: the
- * storefront, the cart and (later) the order code all ask this file.
+ * Price of a variant at a moment in time (PLAN 6.1) and the totals of an
+ * order (PLAN 6.2). Pure functions: the storefront, the cart, the checkout
+ * and the order code all ask this file.
  *
  * Times are epoch milliseconds so the same values travel through the cache,
  * JSON and client components unchanged.
- *
- * TODO(phase-5): `computeOrderTotals` (PLAN 6.2) and the split of a line that
- * exceeds the flash-sale allowance join this file.
  */
 
 /** A variant's place in a flash sale, whatever its state. */
@@ -151,5 +163,177 @@ export function cardPrices(
   return {
     regular,
     flash: { ...flash, startsAt: next.startsAt, endsAt: next.endsAt },
+  };
+}
+
+// Order totals (PLAN 6.2) ---------------------------------------------------
+
+/** Units of one variant an order gets at the flash-sale price (PLAN 6.1). */
+export const FLASH_UNITS_PER_ORDER = 2;
+
+export type OrderItemInput = PricedVariant & {
+  variantId: number;
+  quantity: number;
+  weightG: number;
+  offer: FlashOffer | null;
+};
+
+/** One future `order_items` row. */
+export type PricedLine = ResolvedPrice & {
+  variantId: number;
+  /** `variants.price` at this moment. */
+  regularPrice: number;
+  quantity: number;
+  lineTotal: number;
+};
+
+/**
+ * Prices the units of one variant. At most `min(quota - sold, 2)` units get
+ * the flash-sale price; the rest is a second line at the normal price.
+ */
+export function priceItem(item: OrderItemInput, now: number): PricedLine[] {
+  const { variantId, quantity, offer } = item;
+  if (!Number.isSafeInteger(quantity) || quantity < 1) {
+    throw new RangeError(`Expected a quantity of 1 or more, got ${quantity}`);
+  }
+  const line = (price: ResolvedPrice, units: number): PricedLine => ({
+    ...price,
+    variantId,
+    regularPrice: item.price,
+    quantity: units,
+    lineTotal: price.unitPrice * units,
+  });
+  const flashUnits =
+    offer && isFlashOfferLive(offer, now)
+      ? Math.min(quantity, flashUnitsLeft(offer), FLASH_UNITS_PER_ORDER)
+      : 0;
+  const lines: PricedLine[] = [];
+  if (flashUnits > 0) {
+    lines.push(line(resolveVariantPrice(item, offer, now), flashUnits));
+  }
+  if (quantity > flashUnits) {
+    lines.push(
+      line(resolveVariantPrice(item, null, now), quantity - flashUnits),
+    );
+  }
+  return lines;
+}
+
+export type OrderTotalsInput = {
+  /** One entry per variant. */
+  items: ReadonlyArray<OrderItemInput>;
+  now: number;
+  /** The code the customer entered; `terms` is null when it does not exist. */
+  coupon?: { terms: CouponTerms | null; usedByUser: number } | null;
+  points?: { requested: number; balance: number } | null;
+  /** Leave out while no address is chosen. */
+  route?: ShippingRoute | null;
+};
+
+export type OrderWarning =
+  | {
+      code: "flash_sale_split";
+      variantId: number;
+      flashUnits: number;
+      regularUnits: number;
+    }
+  | { code: "coupon_rejected"; reason: CouponRejection; message: string }
+  | { code: "points_adjusted"; message: string };
+
+export type OrderTotals = {
+  lines: PricedLine[];
+  subtotal: number;
+  /** Whether the coupon passed; a free-shipping one discounts 0 here. */
+  couponApplied: boolean;
+  couponDiscount: number;
+  afterCoupon: number;
+  pointsUsed: number;
+  pointsDiscount: number;
+  /** null: not known until an address is chosen, and not in `total`. */
+  shippingFee: number | null;
+  total: number;
+  pointsEarned: number;
+  warnings: OrderWarning[];
+};
+
+/**
+ * Everything an order costs (PLAN 6.2). The cart, the checkout and the order
+ * placement call this same function with data they read themselves; a number
+ * from the browser never gets in. A coupon or points that cannot be used are
+ * left out of the totals and explained in `warnings`.
+ */
+export function computeOrderTotals(input: OrderTotalsInput): OrderTotals {
+  const { items, now } = input;
+  // Two entries of one variant would get the flash-sale allowance twice.
+  if (new Set(items.map((item) => item.variantId)).size !== items.length) {
+    throw new Error("computeOrderTotals: a variant is listed twice");
+  }
+  const warnings: OrderWarning[] = [];
+
+  const lines = items.flatMap((item) => {
+    const priced = priceItem(item, now);
+    const [flash, regular] = priced;
+    if (flash && regular) {
+      warnings.push({
+        code: "flash_sale_split",
+        variantId: item.variantId,
+        flashUnits: flash.quantity,
+        regularUnits: regular.quantity,
+      });
+    }
+    return priced;
+  });
+  const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
+
+  let couponApplied = false;
+  let couponDiscount = 0;
+  let couponFreeShipping = false;
+  if (input.coupon) {
+    const { terms, usedByUser } = input.coupon;
+    const eligibleSubtotal = terms ? couponEligibleSubtotal(terms, lines) : 0;
+    const check = checkCoupon(terms, {
+      now,
+      usedByUser,
+      eligibleSubtotal,
+      excludedSubtotal: subtotal - eligibleSubtotal,
+    });
+    if (!check.ok) {
+      const { reason, message } = check;
+      warnings.push({ code: "coupon_rejected", reason, message });
+    } else if (terms) {
+      couponApplied = true;
+      couponDiscount = discountOf(terms, eligibleSubtotal);
+      couponFreeShipping = terms.type === "free_shipping";
+    }
+  }
+  const afterCoupon = subtotal - couponDiscount;
+
+  const { points: pointsUsed, problem } = resolvePointsUse(
+    input.points?.requested ?? 0,
+    { balance: input.points?.balance ?? 0, afterCoupon },
+  );
+  if (problem) warnings.push({ code: "points_adjusted", message: problem });
+  const pointsDiscount = pointsToVnd(pointsUsed);
+
+  const weightG = items.reduce(
+    (sum, item) => sum + item.weightG * item.quantity,
+    0,
+  );
+  let shippingFee: number | null = null;
+  if (couponFreeShipping || isFreeShippingAmount(afterCoupon)) shippingFee = 0;
+  else if (input.route) shippingFee = baseShippingFee(input.route, weightG);
+
+  return {
+    lines,
+    subtotal,
+    couponApplied,
+    couponDiscount,
+    afterCoupon,
+    pointsUsed,
+    pointsDiscount,
+    shippingFee,
+    total: afterCoupon - pointsDiscount + (shippingFee ?? 0),
+    pointsEarned: earnedPoints(afterCoupon, pointsDiscount),
+    warnings,
   };
 }

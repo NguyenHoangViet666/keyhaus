@@ -42,12 +42,15 @@ import type {
   wishlistItems,
 } from "@/lib/db/schema";
 import type {
+  CouponType,
   InventoryReason,
   OrderStatus,
   PaymentMethod,
   PointReason,
   UserRole,
 } from "@/lib/domain/enums";
+import { computeOrderTotals, type OrderItemInput, type OrderTotalsInput } from "@/lib/domain/pricing";
+import { baseShippingFee, isFreeShippingAmount } from "@/lib/domain/shipping";
 import { buildSearchText } from "@/lib/domain/text";
 import { getProvince } from "@/lib/geo/provinces";
 
@@ -61,15 +64,6 @@ import {
   type ProductKind,
   type VariantDef,
 } from "./catalog";
-import {
-  couponDiscount,
-  FREE_SHIPPING_THRESHOLD,
-  isValidPointsUse,
-  POINT_VALUE_VND,
-  pointsEarned,
-  shippingFee,
-  type SeedCoupon,
-} from "./order-math";
 import { Random } from "./random";
 import {
   heroKeyboardBannerSvg,
@@ -215,6 +209,19 @@ const OTHER_CUSTOMERS = PEOPLE.filter((p) => /^c\d+$/.test(p.key)).map((p) => p.
 
 // ---------------------------------------------------------------------------
 // Marketing definitions
+
+type SeedCoupon = {
+  code: string;
+  type: CouponType;
+  value: number;
+  maxDiscount: number | null;
+  minSubtotal: number;
+  startsAt: Date;
+  endsAt: Date;
+  usageLimit: number | null;
+  perUserLimit: number;
+  appliesToFlashSale: boolean;
+};
 
 function couponDefs(now: Date): SeedCoupon[] {
   return [
@@ -814,64 +821,74 @@ export async function buildSeedData({ now, warehouseProvinceCode }: BuildSeedOpt
     const province = getProvince(address.provinceCode);
     const code = newCode("KH", plan.placedAt);
 
-    // Lines: flash-sale price for at most 2 units per order while quota lasts (PLAN 6.1).
-    type Line = { variant: VariantInfo; unitPrice: number; quantity: number; flashItemId: number | null };
-    const lines: Line[] = [];
-    for (const { sku, qty } of plan.lines) {
+    // Priced by the same function as the shop (PLAN 6.1-6.6), as of placing time.
+    const placedMs = plan.placedAt.getTime();
+    const orderedVariants = new Map<number, VariantInfo>();
+    const items: OrderItemInput[] = plan.lines.map(({ sku, qty }) => {
       const variant = variantBySku(sku);
+      orderedVariants.set(variant.id, variant);
       const flash = flashItems.find(
         (item) =>
           item.variantId === variant.id &&
-          item.startsAt.getTime() <= plan.placedAt.getTime() &&
-          plan.placedAt.getTime() < item.endsAt.getTime() &&
+          item.startsAt.getTime() <= placedMs &&
+          placedMs < item.endsAt.getTime() &&
           item.sold < item.quota,
       );
-      let remaining = qty;
-      if (flash) {
-        const flashQty = Math.min(remaining, 2, flash.quota - flash.sold);
-        flash.sold += flashQty;
-        remaining -= flashQty;
-        lines.push({ variant, unitPrice: flash.salePrice, quantity: flashQty, flashItemId: flash.id });
-      }
-      if (remaining > 0) lines.push({ variant, unitPrice: variant.def.price, quantity: remaining, flashItemId: null });
-    }
-    const subtotal = lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
-    const flashSubtotal = lines.reduce((sum, line) => sum + (line.flashItemId ? line.unitPrice * line.quantity : 0), 0);
-    const weight = lines.reduce((sum, line) => sum + line.variant.def.weightG * line.quantity, 0);
-    const baseShipping = shippingFee(province.code, warehouseProvinceCode, weight);
+      return {
+        variantId: variant.id,
+        price: variant.def.price,
+        compareAtPrice: variant.def.compareAtPrice ?? null,
+        weightG: variant.def.weightG,
+        quantity: qty,
+        offer: flash
+          ? {
+              flashSaleItemId: flash.id,
+              salePrice: flash.salePrice,
+              quota: flash.quota,
+              sold: flash.sold,
+              startsAt: flash.startsAt.getTime(),
+              endsAt: flash.endsAt.getTime(),
+            }
+          : null,
+      };
+    });
+    const route = { provinceCode: province.code, warehouseProvinceCode };
+    const price = (couponUse: OrderTotalsInput["coupon"]) =>
+      computeOrderTotals({ items, now: placedMs, coupon: couponUse, points: { requested: plan.points ?? 0, balance: Infinity }, route });
 
-    // Coupon (PLAN 6.3), validated against the state at placing time.
     let coupon: CouponState | undefined;
-    let discount = 0;
+    let totals = price(null);
     if (plan.coupon) {
       const state = couponStates.get(plan.coupon);
       if (!state) throw new Error(`seed: unknown coupon ${plan.coupon}`);
-      const def = state.def;
-      const eligible = def.appliesToFlashSale ? subtotal : subtotal - flashSubtotal;
-      const usedByUser = state.perUser.get(customerId) ?? 0;
-      const valid =
-        def.startsAt.getTime() <= plan.placedAt.getTime() &&
-        plan.placedAt.getTime() < def.endsAt.getTime() &&
-        (def.usageLimit === null || state.usedCount < def.usageLimit) &&
-        usedByUser < def.perUserLimit &&
-        eligible >= def.minSubtotal &&
-        // Pointless free-shipping coupons are not "used" by the simulated customer.
-        !(def.type === "free_shipping" && subtotal >= FREE_SHIPPING_THRESHOLD);
-      if (valid) {
+      const { def } = state;
+      const withCoupon = price({
+        terms: { ...def, startsAt: def.startsAt.getTime(), endsAt: def.endsAt.getTime(), usedCount: state.usedCount, isActive: true },
+        usedByUser: state.perUser.get(customerId) ?? 0,
+      });
+      // The simulated customer does not waste a free-shipping coupon on an order that ships free anyway.
+      const pointless = def.type === "free_shipping" && isFreeShippingAmount(totals.subtotal);
+      if (withCoupon.couponApplied && !pointless) {
         coupon = state;
-        discount = couponDiscount(def, eligible);
+        totals = withCoupon;
       } else if (plan.couponRequired) {
         throw new Error(`seed: coupon ${plan.coupon} not valid for hand-written order of ${plan.userKey}`);
       }
     }
-    const afterCoupon = subtotal - discount;
-    const pointsUsed = plan.points ?? 0;
-    if (!isValidPointsUse(pointsUsed, afterCoupon)) throw new Error(`seed: invalid points use on ${code}`);
-    const pointsDiscount = pointsUsed * POINT_VALUE_VND;
-    const freeShipping = coupon?.def.type === "free_shipping" || afterCoupon >= FREE_SHIPPING_THRESHOLD;
-    const shipping = freeShipping ? 0 : baseShipping;
-    const total = afterCoupon - pointsDiscount + shipping;
-    const earned = pointsEarned(afterCoupon, pointsDiscount);
+    if (totals.pointsUsed !== (plan.points ?? 0)) throw new Error(`seed: invalid points use on ${code}`);
+
+    type Line = { variant: VariantInfo; unitPrice: number; quantity: number; flashItemId: number | null };
+    const lines: Line[] = totals.lines.map((line) => {
+      const variant = orderedVariants.get(line.variantId);
+      if (!variant) throw new Error(`seed: priced an unknown variant ${line.variantId}`);
+      const flash = flashItems.find((item) => item.id === line.flashSaleItemId);
+      if (flash) flash.sold += line.quantity;
+      return { variant, unitPrice: line.unitPrice, quantity: line.quantity, flashItemId: line.flashSaleItemId };
+    });
+    const { subtotal, couponDiscount: discount, pointsUsed, pointsDiscount, total, pointsEarned: earned } = totals;
+    const shipping = totals.shippingFee ?? 0;
+    const weight = lines.reduce((sum, line) => sum + line.variant.def.weightG * line.quantity, 0);
+    const baseShipping = baseShippingFee(route, weight);
 
     // Timeline (PLAN 6.5). Only events that already happened (<= now) are applied.
     type Step = { at: Date; from: OrderStatus | null; to: OrderStatus; actorId: number | null; note: string };
@@ -1296,8 +1313,8 @@ export async function buildSeedData({ now, warehouseProvinceCode }: BuildSeedOpt
   const cartAt = addMs(now, -26 * HOUR);
   const cartRows: SeedData["carts"] = [{ id: 1, userId: khachId, guestToken: null, createdAt: cartAt, updatedAt: cartAt }];
   const cartItemRows: SeedData["cartItems"] = [
-    { id: 1, cartId: 1, variantId: variantBySku("KC-TC-BASE").id, quantity: 1, createdAt: cartAt, updatedAt: cartAt },
-    { id: 2, cartId: 1, variantId: variantBySku("SW-KBJ-35").id, quantity: 1, createdAt: cartAt, updatedAt: cartAt },
+    { id: 1, cartId: 1, variantId: variantBySku("KC-TC-BASE").id, quantity: 1, priceSeen: variantBySku("KC-TC-BASE").def.price, createdAt: cartAt, updatedAt: cartAt },
+    { id: 2, cartId: 1, variantId: variantBySku("SW-KBJ-35").id, quantity: 1, priceSeen: variantBySku("SW-KBJ-35").def.price, createdAt: cartAt, updatedAt: cartAt },
   ];
   const wishlistRows: SeedData["wishlistItems"] = ["ferrum-labs-f75-titan", "kitsune-works-kit-75", "pebble-audio-hush-75"].map((slug, index) => {
     const productId = productIdBySlug.get(slug);
