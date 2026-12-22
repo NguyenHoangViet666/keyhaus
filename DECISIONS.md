@@ -210,3 +210,8 @@
 - Icon giỏ là link tới `/cart`; khi JS đã chạy thì mở mini cart và đọc lại giá, tồn. Badge đếm tổng số chiếc, đổi ngay bằng `useOptimistic`.
 - "Mua ngay" thêm vào giỏ rồi sang `/cart`, vì trang thanh toán thuộc Phase 6 (`TODO(phase-6)`). Nút "Thanh toán" ở `/cart` đang khoá và nói rõ trang thanh toán chưa mở.
 - Bấm "Thêm vào giỏ" trước khi trang hydrate: React giữ lại và gửi sau. Form mang theo cả lựa chọn biến thể và số lượng để không gửi nhầm biến thể mặc định. Riêng bản dự phòng tĩnh của `<Suspense>` (hiện khoảng 300ms) bị thay cả form nên nút ở đó bị khoá. Form mua không được có `key` theo biến thể, dựng lại form là mất lần bấm đang chờ. Mới kiểm bằng script ngoài repo; Phase 10 nên đưa vào E2E.
+
+## 2026-12-22: Merge vào `main` sau Phase 5, tạm dừng giữa Phase 6
+- Bối cảnh: người dùng nhắn "merge xong dừng đi bro" khi Phase 6 vừa bắt đầu.
+- Quyết định: fast-forward `main` lên bản Phase 5 đã xanh. Chỉ fast-forward, không force, không tạo PR, không push tag. Code dở của Phase 6 lưu thành commit `wip(orders)` trên `claude/keyhaus-build`, không đưa vào `main`.
+- Hệ quả: `main` có Phase 0–5. Nhánh làm việc đi trước `main` một commit wip.
