@@ -22,8 +22,8 @@ Thời gian ghi theo giờ VN (UTC+7). Nhánh làm việc: `claude/keyhaus-build
 | 2 | xanh | 12-19 14:22 | 12-19 14:39 | check ✓ test:int ✓ build ✓ | Token mục 10 + dark mode next-themes, 20+ component `ui/`, layout shop, `/dev/ui` (404 ở production, orchestrator đã thử), trang lỗi riêng. Unit 91/91, int 52/52, lint 0 warning. Thêm token chữ cho đủ tương phản (DECISIONS). Link `/c/*`, `/search`, `/account`, `/cart` còn 404 tới Phase 3–5 |
 | 3 | xanh | 12-21 13:43 | 12-21 14:17 | check ✓ test:int ✓ build ✓ | Session DB + cookie `kh_session`, đăng ký/đăng nhập/đăng xuất, quên + đặt lại + đổi mật khẩu, hồ sơ, rate-limit (khoá 15 phút sau 5 lần sai), mailer ghi outbox + `/dev/mailbox`, `proxy.ts`, header sau Suspense. Unit 153/153, int 97/97. Orchestrator thử `next start`: `/admin`, `/account/*` chưa đăng nhập → 307 login, `/dev/mailbox` → 404. Lưu ý: customer vào `/admin` thấy trang 404 nhưng mã HTTP là 200 vì 404 được stream (DECISIONS). Lần trước tạm dừng 12-19 14:41 |
 | 4 | xanh | 12-22 09:01 | 12-22 09:56 | check ✓ test:int ✓ build ✓ | Trang chủ, danh mục, thương hiệu, tìm kiếm + gợi ý, chi tiết sản phẩm, flash sale, so sánh, wishlist, báo khi có hàng, sitemap/robots/JSON-LD. Unit 226/226, int 153/153. Orchestrator đo Lighthouse trang chủ mobile 3 lần: Performance 95/99/99, Accessibility 100. Nút "Thêm vào giỏ"/"Mua ngay" khoá tới Phase 5. Email báo có hàng mới lưu đăng ký, chưa gửi |
-| 5 | đang làm | 12-22 09:56 | | | |
-| 6 | chưa làm | | | | |
+| 5 | xanh | 12-22 09:56 | 12-22 10:28 | check ✓ test:int ✓ build ✓ | Domain giá/coupon/điểm/ship/giỏ (`computeOrderTotals` dùng chung), giỏ khách + giỏ user + gộp giỏ, `/cart`, mini cart, coupon cookie, migration `0002` thêm `price_seen`. Unit 372/372, int 194/194. Orchestrator đo coverage `src/lib/domain`: lines 98,92%, branches 93,58%; thử gộp giỏ bằng trình duyệt trên bản production: đúng. "Mua ngay" tạm về `/cart`, nút "Thanh toán" khoá tới Phase 6 |
+| 6 | đang làm | 12-22 10:28 | | | |
 | 7 | chưa làm | | | | |
 | 8 | chưa làm | | | | |
 | 9 | chưa làm | | | | |
