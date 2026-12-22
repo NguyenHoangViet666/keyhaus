@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -9,6 +9,7 @@ export function HeaderIconLink({
   href,
   label,
   count,
+  onClick,
   className,
   children,
 }: {
@@ -16,6 +17,7 @@ export function HeaderIconLink({
   label: string;
   /** Small counter badge, e.g. items in the cart. Hidden when 0/undefined. */
   count?: number;
+  onClick?: ComponentProps<"a">["onClick"];
   className?: string;
   children: ReactNode;
 }) {
@@ -25,6 +27,7 @@ export function HeaderIconLink({
       href={href}
       aria-label={showCount ? `${label}, ${count} sản phẩm` : label}
       title={label}
+      onClick={onClick}
       className={buttonClasses({ variant: "ghost", size: "icon", className })}
     >
       {children}

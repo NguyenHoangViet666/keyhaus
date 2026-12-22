@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   startTransition,
   Suspense,
@@ -12,15 +12,19 @@ import {
   type ReactNode,
 } from "react";
 
+import { useCart } from "@/components/cart/cart-provider";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { PriceTag } from "@/components/ui/price-tag";
 import { QuantityInput } from "@/components/ui/quantity-input";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { useToast } from "@/components/ui/toast";
 import { useEarlyChoices } from "@/components/ui/use-early-choices";
+import { addToCartAction } from "@/lib/actions/cart";
 import { cn } from "@/lib/cn";
 import type { ProductDetailDTO, VariantDTO } from "@/lib/data/catalog-types";
 import type { ProductViewer } from "@/lib/data/viewer";
 import {
+  FLASH_UNITS_PER_ORDER,
   flashUnitsLeft,
   resolveVariantPrice,
   type FlashOffer,
@@ -29,9 +33,12 @@ import { purchaseMode, stockLabel } from "@/lib/domain/stock";
 import {
   optionGroups,
   optionStates,
+  type OptionGroup,
   selectOption,
+  variantFromChoices,
   variantFromSku,
 } from "@/lib/domain/variant-options";
+import { parseQuantity } from "@/lib/ui/quantity";
 
 import { CompareToggle } from "./compare-toggle";
 import { Countdown } from "./countdown";
@@ -60,7 +67,9 @@ type Props = {
 export function ProductView(props: Props) {
   return (
     <Suspense
-      fallback={<Layout {...props} sku={null} onSelect={selectOnUrl} />}
+      fallback={
+        <Layout {...props} sku={null} onSelect={selectOnUrl} placeholder />
+      }
     >
       <FromUrl {...props} />
     </Suspense>
@@ -91,7 +100,13 @@ function Layout({
   heading,
   sku,
   onSelect,
-}: Props & { sku: string | null; onSelect: (sku: string) => void }) {
+  placeholder = false,
+}: Props & {
+  sku: string | null;
+  onSelect: (sku: string) => void;
+  /** Stands in while the URL is read, then this whole tree is replaced. */
+  placeholder?: boolean;
+}) {
   const variant = variantFromSku(product.variants, sku);
   // A photo picked by hand holds until another variant is chosen.
   const [picked, setPicked] = useState<{ sku: string; index: number } | null>(
@@ -116,6 +131,7 @@ function Layout({
           variant={variant}
           viewer={viewer}
           onSelect={onSelect}
+          placeholder={placeholder}
         />
       </div>
     </div>
@@ -127,14 +143,15 @@ function BuyBox({
   variant,
   viewer,
   onSelect,
+  placeholder,
 }: {
   product: ViewProduct;
   variant: VariantDTO;
   viewer: Promise<ProductViewer>;
   onSelect: (sku: string) => void;
+  placeholder: boolean;
 }) {
-  const [quantity, setQuantity] = useState(1);
-  const noteId = useId();
+  const formId = useId();
   const groups = optionGroups(product.variants);
   const mode = purchaseMode(variant.stock);
 
@@ -175,6 +192,7 @@ function BuyBox({
             <OptionPicker
               key={group.name}
               group={group}
+              formId={formId}
               onChoose={(value) => choose(group.name, value)}
             />
           ))
@@ -194,39 +212,14 @@ function BuyBox({
           </p>
         </div>
       ) : (
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            <span aria-hidden className="text-sm font-medium">
-              Số lượng
-            </span>
-            <QuantityInput
-              key={variant.id}
-              value={quantity}
-              onChange={setQuantity}
-              max={variant.stock.maxQuantity}
-              label="Số lượng"
-            />
-          </div>
-          {/* TODO(phase-5): call the add-to-cart action with variant.id and
-              quantity, then enable both buttons (PLAN 6.8). Until the cart
-              exists they are off and say why. */}
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Button size="lg" disabled aria-describedby={noteId}>
-              Thêm vào giỏ
-            </Button>
-            <Button
-              size="lg"
-              variant="secondary"
-              disabled
-              aria-describedby={noteId}
-            >
-              Mua ngay
-            </Button>
-          </div>
-          <p id={noteId} className="text-sm leading-6 text-ink-2">
-            Giỏ hàng chưa mở nên hiện chưa đặt mua được trên trang này.
-          </p>
-        </div>
+        // No key: a new form would lose a click React still has to send.
+        <BuyForm
+          formId={formId}
+          product={product}
+          variant={variant}
+          groups={groups}
+          placeholder={placeholder}
+        />
       )}
 
       <div className="flex flex-wrap gap-2">
@@ -239,6 +232,122 @@ function BuyBox({
         />
       </div>
     </>
+  );
+}
+
+/** The option radios sit above the form and belong to it by `form=`. */
+const radioName = (formId: string, groupName: string) =>
+  `${formId}:${groupName}`;
+
+/**
+ * "Thêm vào giỏ" opens the mini cart, "Mua ngay" goes on to the cart page.
+ * Only the variant and the quantity are sent; the server decides the rest.
+ *
+ * A form, so React keeps a click made before hydration and sends it after.
+ * It cannot do that for the placeholder, whose form is thrown away, so the
+ * buttons are off there (without dimming: it lasts a fraction of a second).
+ */
+function BuyForm({
+  formId,
+  product,
+  variant,
+  groups,
+  placeholder,
+}: {
+  formId: string;
+  product: ViewProduct;
+  variant: VariantDTO;
+  groups: OptionGroup[];
+  placeholder: boolean;
+}) {
+  const router = useRouter();
+  const { toast } = useToast();
+  const { send, openMiniCart } = useCart();
+  const [quantity, setQuantity] = useState(1);
+
+  /**
+   * What the form said when it was sent. Before hydration a visitor can pick
+   * another variant or type a quantity that React has not heard of yet.
+   */
+  const readForm = (formData: FormData) => {
+    const field = (name: string) => String(formData.get(name) ?? "");
+    const chosen =
+      product.variants.length === 1
+        ? variant
+        : variantFromChoices(
+            product.variants,
+            groups,
+            Object.fromEntries(
+              groups.map(({ name }) => [name, field(radioName(formId, name))]),
+            ),
+          );
+    if (!chosen) return null;
+    const { maxQuantity } = chosen.stock;
+    return {
+      chosen,
+      units: parseQuantity(field("quantity"), quantity, 1, maxQuantity),
+    };
+  };
+
+  const submit = async (formData: FormData) => {
+    const choice = readForm(formData);
+    if (!choice) {
+      toast({ tone: "error", title: "Chọn lại biến thể rồi thêm vào giỏ." });
+      return;
+    }
+    const { chosen, units } = choice;
+    const added = await send(units, () =>
+      addToCartAction({ variantId: chosen.id, quantity: units }),
+    );
+    if (!added) return;
+    // In a transition: shows up together with the cart that just came back.
+    startTransition(() => {
+      setQuantity(1);
+      if (formData.get("intent") === "buy-now") {
+        // TODO(phase-6): go straight to /checkout (PLAN 6.8).
+        router.push("/cart");
+      } else {
+        openMiniCart(`${units} × ${product.name}, ${chosen.name}`);
+      }
+    });
+  };
+
+  return (
+    <form id={formId} action={submit} className="flex flex-col gap-3">
+      <div className="flex items-center gap-3">
+        <span aria-hidden className="text-sm font-medium">
+          Số lượng
+        </span>
+        <QuantityInput
+          name="quantity"
+          value={quantity}
+          onChange={setQuantity}
+          max={variant.stock.maxQuantity}
+          label="Số lượng"
+        />
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <SubmitButton
+          size="lg"
+          name="intent"
+          value="add"
+          disabled={placeholder}
+          className={cn(placeholder && "disabled:opacity-100")}
+        >
+          Thêm vào giỏ
+        </SubmitButton>
+        <SubmitButton
+          size="lg"
+          variant="secondary"
+          name="intent"
+          value="buy-now"
+          disabled={placeholder}
+          className={cn(placeholder && "disabled:opacity-100")}
+        >
+          Mua ngay
+        </SubmitButton>
+      </div>
+    </form>
   );
 }
 
@@ -294,6 +403,10 @@ function OfferPrice({
         </span>
         <Countdown to={offer.endsAt} label="Kết thúc" />
       </div>
+      <p className="text-sm leading-5 text-ink-2">
+        Mỗi đơn mua tối đa {FLASH_UNITS_PER_ORDER} chiếc giá flash sale, thêm
+        nữa tính giá thường.
+      </p>
     </>
   );
 }
@@ -314,12 +427,13 @@ function StockBadge({ variant }: { variant: VariantDTO }) {
 
 function OptionPicker({
   group,
+  formId,
   onChoose,
 }: {
   group: ReturnType<typeof optionStates>[number];
+  formId: string;
   onChoose: (value: string) => void;
 }) {
-  const name = useId();
   const ref = useRef<HTMLFieldSetElement>(null);
   useEarlyChoices(ref);
   const selected = group.values.find((item) => item.selected)?.value;
@@ -354,7 +468,8 @@ function OptionPicker({
             >
               <input
                 type="radio"
-                name={name}
+                form={formId}
+                name={radioName(formId, group.name)}
                 value={item.value}
                 checked={item.selected}
                 disabled={!item.available}

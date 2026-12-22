@@ -2,7 +2,8 @@ import { z } from "zod";
 
 import { emailSchema } from "./common";
 
-const idSchema = z
+/** Row id sent by the browser. */
+export const idSchema = z
   .number({ error: "Sản phẩm không hợp lệ" })
   .int()
   .positive()

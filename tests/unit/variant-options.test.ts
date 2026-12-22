@@ -5,6 +5,7 @@ import {
   optionGroups,
   optionStates,
   selectOption,
+  variantFromChoices,
   variantFromSku,
   type OptionVariant,
 } from "@/lib/domain/variant-options";
@@ -100,6 +101,23 @@ describe("optionStates", () => {
       available: true,
       soldOut: true,
     });
+  });
+});
+
+describe("variantFromChoices", () => {
+  it("finds every variant by its own options and nothing else", () => {
+    for (const variant of n60) {
+      expect(variantFromChoices(n60, groups, variant.options)).toBe(variant);
+    }
+    const [first] = n60;
+    const [group] = groups;
+    expect(
+      variantFromChoices(n60, groups, {
+        ...first!.options,
+        [group!.name]: "Không có",
+      }),
+    ).toBeNull();
+    expect(variantFromChoices(n60, groups, {})).toBeNull();
   });
 });
 

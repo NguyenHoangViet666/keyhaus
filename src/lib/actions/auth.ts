@@ -17,6 +17,12 @@ import {
   setSessionCookie,
 } from "@/lib/auth/session-cookie";
 import {
+  clearCartCookie,
+  clearCouponCookie,
+  readCartToken,
+} from "@/lib/cart/cookies";
+import { mergeGuestCart } from "@/lib/cart/service";
+import {
   forgotPasswordSchema,
   loginSchema,
   registerSchema,
@@ -50,6 +56,22 @@ async function dropPreviousSession(): Promise<void> {
   if (previous) await deleteSessionByToken(previous);
 }
 
+/**
+ * Moves what the visitor put in the cart into their account (PLAN 6.10).
+ * Signing in matters more than the cart: if this fails, the guest cart and its
+ * cookie stay as they are and the next sign-in tries again.
+ */
+async function adoptGuestCart(userId: number): Promise<void> {
+  const guestToken = await readCartToken();
+  if (!guestToken) return;
+  try {
+    await mergeGuestCart(guestToken, userId, new Date());
+    await clearCartCookie();
+  } catch (error) {
+    console.error(`Merging a guest cart into user ${userId} failed`, error);
+  }
+}
+
 export async function registerAction(
   _previous: FormState,
   formData: FormData,
@@ -80,7 +102,7 @@ export async function registerAction(
 
   await dropPreviousSession();
   await setSessionCookie(result.token);
-  // TODO(phase-5): merge the guest cart into the new account here.
+  await adoptGuestCart(result.user.id);
   redirect(safeNextPath(parsed.data.next));
 }
 
@@ -117,7 +139,7 @@ export async function loginAction(
 
   await dropPreviousSession();
   await setSessionCookie(result.token);
-  // TODO(phase-5): merge the guest cart into the user's cart here.
+  await adoptGuestCart(result.user.id);
   redirect(safeNextPath(parsed.data.next));
 }
 
@@ -125,6 +147,8 @@ export async function logoutAction(): Promise<void> {
   const token = await readSessionToken();
   if (token) await deleteSessionByToken(token);
   await clearSessionCookie();
+  // The next person on this computer starts without the previous coupon.
+  await clearCouponCookie();
   redirect("/");
 }
 

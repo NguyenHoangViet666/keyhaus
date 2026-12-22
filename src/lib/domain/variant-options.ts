@@ -80,6 +80,15 @@ const matches = (
     (group) => variant.options[group.name] === selection[group.name],
   );
 
+/** The variant with exactly these choices, one per group; null if none has. */
+export function variantFromChoices<T extends OptionVariant>(
+  variants: ReadonlyArray<T>,
+  groups: ReadonlyArray<OptionGroup>,
+  choices: Readonly<Record<string, string>>,
+): T | null {
+  return variants.find((variant) => matches(variant, groups, choices)) ?? null;
+}
+
 /**
  * Variant reached by choosing `value` in `groupName` while `current` is
  * selected: earlier groups are kept, later groups are kept when they still

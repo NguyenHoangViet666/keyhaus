@@ -182,3 +182,31 @@
 - Quyết định: hook `src/components/ui/use-early-choices.ts` phát lại các lựa chọn đó đúng một lần sau hydrate. Biến thể dùng `useOptimistic` để nút đổi ngay, không chờ URL.
 - Hệ quả: form có radio/checkbox điều khiển bởi React ở phase sau nên dùng lại hook này. Mới kiểm bằng script ngoài repo (CPU giảm 1x, 4x, 8x, và bấm Back về danh sách đã lọc); Phase 10 nên thêm vào E2E.
 - Cùng đợt này sửa `useModalDialog`: đóng dialog khi rời trang, vì Next giữ trang cũ ở trạng thái ẩn và dialog còn mở sẽ khoá trang mới.
+
+## 2026-12-22: Phase 5, luật tiền nằm trong `src/lib/domain`
+- `pricing.ts` (giá dòng, tách dòng, `computeOrderTotals`), `coupon.ts`, `points.ts`, `shipping.ts`, `cart.ts`: hàm thuần, thời gian là epoch ms, tiền là số nguyên VND. Phase 6 dùng lại đúng `computeOrderTotals` cho checkout và đặt hàng.
+- Giới hạn 2 suất flash sale tính theo từng biến thể trong một đơn. Một biến thể xuất hiện hai lần trong đầu vào thì hàm ném lỗi, vì sẽ được hưởng giới hạn hai lần.
+- `shippingFee` là `null` khi chưa có địa chỉ và chưa đủ điều kiện miễn phí; lúc đó `total` chưa gồm phí ship. Đơn đủ 1.000.000₫ hoặc có mã miễn phí ship thì là 0 ngay cả khi chưa có địa chỉ.
+- Điểm yêu cầu vượt mức cho phép thì hạ xuống mức tối đa kèm cảnh báo; dưới 50 hoặc không phải bội số của 10 thì dùng 0 điểm kèm cảnh báo. Hoàn tiền nhiều lần thu hồi điểm theo tỷ lệ cộng dồn, tổng luôn bằng đúng số điểm của đơn.
+- Xoá `scripts/seed/order-math.ts` (bản chép tạm); seed gọi thẳng domain. Đã so dữ liệu seed trước và sau ở 3 mốc thời gian: giống hệt từng byte. Các phép thử của file cũ chuyển sang `coupon`, `points`, `shipping` trong `tests/unit`.
+
+## 2026-12-22: Phase 5, cột `cart_items.price_seen`
+- Bối cảnh: mục 6.10 đòi cảnh báo "Giá đã thay đổi từ X thành Y" nhưng schema mục 5.4 không lưu giá khách đã thấy.
+- Quyết định: thêm cột nullable `price_seen` (migration `0002_cart_price_seen`), server ghi khi thêm vào giỏ. Cảnh báo giữ nguyên tới khi khách bấm "Đồng ý giá mới"; đổi số lượng không làm mất cảnh báo. Cột này chỉ để so sánh, không bao giờ dùng để tính tiền.
+
+## 2026-12-22: Phase 5, giỏ khách và gộp giỏ
+- Cookie `kh_cart` giữ token gốc, `carts.guest_token` chỉ lưu SHA-256 của nó (như bảng `sessions`). Chưa thêm món nào thì không tạo giỏ, không đặt cookie. Hạn 30 ngày tính lại sau mỗi lần đổi giỏ.
+- Server Action của giỏ không gọi `requireUser` vì khách chưa đăng nhập cũng có giỏ. Chủ giỏ lấy từ phiên đăng nhập, không có thì từ cookie; action chỉ nhận `variantId`, số lượng, mã giảm giá. Giỏ không nằm trong cache nên dùng `refresh()`, không có tag để `updateTag`.
+- Gộp giỏ chạy trong một transaction, khoá giỏ khách trước rồi giỏ user, nên hai lần đăng nhập cùng lúc chỉ gộp một lần. Biến thể trùng: cộng rồi chặn ở `min(10, stock)`, riêng khi đã hết hàng thì giữ 1 chiếc để không tự xoá dòng. Dòng không trùng chuyển nguyên trạng kèm cảnh báo nếu có.
+- Gộp lỗi thì vẫn đăng nhập được: ghi log, giữ giỏ khách và cookie để lần đăng nhập sau gộp tiếp.
+- Thêm vượt mức thì từ chối cả lượt kèm lý do, không thêm một phần. Giảm số lượng luôn được phép. Tối đa 50 sản phẩm khác nhau trong giỏ.
+
+## 2026-12-22: Phase 5, dòng có vấn đề và mã giảm giá
+- Dòng ngừng bán, hết hàng hoặc vượt tồn vẫn nằm trong giỏ nhưng không tính vào tổng, ghi "Chưa tính vào đơn". Phase 6 phải chặn thanh toán khi `blockedLines > 0`.
+- `kh_coupon` chỉ lưu mã (httpOnly, 7 ngày), mỗi lần đọc giỏ đều kiểm lại đủ 6 bước. Mã bị từ chối lúc nhập thì không lưu. Mã đã lưu mà giỏ không còn đủ điều kiện thì hiện lý do, không giảm tiền, tự có hiệu lực lại khi đủ. Đăng xuất thì xoá cookie này.
+- Khách chưa đăng nhập không kiểm được bước 5 (số lần đã dùng), nên bước này có hiệu lực sau khi đăng nhập và phải kiểm lại ở checkout.
+
+## 2026-12-22: Phase 5, giao diện giỏ
+- Icon giỏ là link tới `/cart`; khi JS đã chạy thì mở mini cart và đọc lại giá, tồn. Badge đếm tổng số chiếc, đổi ngay bằng `useOptimistic`.
+- "Mua ngay" thêm vào giỏ rồi sang `/cart`, vì trang thanh toán thuộc Phase 6 (`TODO(phase-6)`). Nút "Thanh toán" ở `/cart` đang khoá và nói rõ trang thanh toán chưa mở.
+- Bấm "Thêm vào giỏ" trước khi trang hydrate: React giữ lại và gửi sau. Form mang theo cả lựa chọn biến thể và số lượng để không gửi nhầm biến thể mặc định. Riêng bản dự phòng tĩnh của `<Suspense>` (hiện khoảng 300ms) bị thay cả form nên nút ở đó bị khoá. Form mua không được có `key` theo biến thể, dựng lại form là mất lần bấm đang chờ. Mới kiểm bằng script ngoài repo; Phase 10 nên đưa vào E2E.

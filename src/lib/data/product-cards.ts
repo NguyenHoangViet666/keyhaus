@@ -11,6 +11,7 @@ import {
   products,
   variants,
 } from "@/lib/db/schema";
+import type { DbOrTx } from "@/lib/db/tx";
 import {
   cardPrices,
   flashUnitsLeft,
@@ -43,10 +44,11 @@ export function groupBy<T, K>(
 export async function selectFlashOffers(
   variantIds: ReadonlyArray<number>,
   now: Date,
+  executor: DbOrTx = db,
 ): Promise<Map<number, FlashOffer>> {
   const offers = new Map<number, FlashOffer>();
   if (variantIds.length === 0) return offers;
-  const rows = await db
+  const rows = await executor
     .select({
       variantId: flashSaleItems.variantId,
       flashSaleItemId: flashSaleItems.id,

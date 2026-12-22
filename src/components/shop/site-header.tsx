@@ -1,7 +1,8 @@
-import { Heart, ShoppingBag } from "lucide-react";
+import { Heart } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { HeaderCart } from "@/components/cart/header-cart";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { getCategoryTree } from "@/lib/data/catalog";
 
@@ -15,9 +16,9 @@ import { SearchForm } from "./search-form";
 /**
  * Storefront header: logo, category menu (cached, tag `catalog`), search,
  * account/wishlist/cart.
- * The signed-in state renders inside <Suspense> so the rest of the header
- * stays in the prerendered shell (PLAN 2.2); the cart count (Phase 5) will
- * do the same.
+ * The signed-in state and the cart count render inside <Suspense> so the rest
+ * of the header stays in the prerendered shell (PLAN 2.2). Needs a
+ * <CartProvider> above it.
  */
 export async function SiteHeader() {
   const categories = await getCategoryTree();
@@ -55,13 +56,7 @@ export async function SiteHeader() {
             >
               <Heart aria-hidden />
             </HeaderIconLink>
-            <HeaderIconLink
-              href="/cart"
-              label="Giỏ hàng"
-              className="-mr-2 lg:mr-0"
-            >
-              <ShoppingBag aria-hidden />
-            </HeaderIconLink>
+            <HeaderCart />
           </div>
         </div>
 

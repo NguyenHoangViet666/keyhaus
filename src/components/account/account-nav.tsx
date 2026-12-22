@@ -8,7 +8,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { logoutAction } from "@/lib/actions/auth";
 import { cn } from "@/lib/cn";
 
-// TODO(phase-5..7): orders, addresses, returns and points pages join this
+// TODO(phase-6..7): orders, addresses, returns and points pages join this
 // list as they are built (PLAN 8.2).
 const ACCOUNT_NAV = [
   { href: "/account", label: "Tổng quan" },
