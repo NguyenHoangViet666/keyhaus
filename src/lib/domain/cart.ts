@@ -47,6 +47,18 @@ export function checkAdd(
     : overLimit(stock, inCart);
 }
 
+/**
+ * "Mua lại": as many units of an old order as still fit in the cart line.
+ * Unlike `checkAdd` it takes a part, and the customer is told how many.
+ */
+export function unitsToReorder(
+  inCart: number,
+  wanted: number,
+  stock: number,
+): number {
+  return Math.max(0, Math.min(wanted, lineLimit(stock) - inCart));
+}
+
 /** New quantity of a line. Going down is always allowed. */
 export function checkChange(
   current: number,
