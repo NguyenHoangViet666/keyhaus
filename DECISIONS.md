@@ -143,3 +143,42 @@
 - Bối cảnh: người dùng nhắn "ok, vậy merge luôn cho tôi" khi Phase 3 đang chạy.
 - Quyết định: fast-forward `main` trên GitHub lên commit đã xanh: Phase 2 (`e997adb`) ngay lúc đó, Phase 3 khi cổng kiểm tra xanh. Chỉ fast-forward, không force, không tạo PR, không push tag.
 - Hệ quả: `main` có Phase 0–3. Phase sau vẫn làm trên `claude/keyhaus-build`, merge khi người dùng yêu cầu.
+
+## 2026-12-22: Phase 4, cache catalog
+- Bối cảnh: catalog, giá và tồn được cache; dữ liệu đổi khi admin sửa (Phase 8) hoặc có đơn (Phase 6), và khi flash sale bắt đầu/kết thúc theo giờ.
+- Quyết định: mọi hàm đọc catalog nằm ở `src/lib/data/catalog.ts` với `'use cache'`, profile `catalog` trong `next.config.ts` (stale 5 phút, revalidate 5 phút, expire 1 ngày) và tag `catalog`, `home`, `product:<id>`. Danh sách cũng gắn tag của từng sản phẩm đang hiện. Truy vấn thuần ở `catalog-queries.ts`, `product-list.ts`, `product-cards.ts` (không phụ thuộc Next, test integration gọi thẳng).
+- Flash sale trong trang cache: dữ liệu mang theo khung giờ và mốc `asOf`; client (`useSalePhase`) tự đổi giá theo đồng hồ người xem khi sale bắt đầu/kết thúc. Lọc và sắp xếp theo giá dùng `products.min_price`, không tính giá flash.
+- `generateStaticParams` phải có ít nhất một phần tử: DB trống thì trả slug giữ chỗ `__none__` (ra 404) để `next build` không lỗi.
+- Hệ quả: Phase 5/6/8 đổi giá, tồn, sản phẩm thì gọi `updateTag` theo `src/lib/data/cache-tags.ts`. Giá trên trang chỉ để hiển thị, giỏ và đơn phải tính lại từ DB.
+
+## 2026-12-22: Phase 4, tìm kiếm
+- Bối cảnh: `toBooleanModeQuery` của PLAN 6.12 nối các từ theo kiểu OR, nên "nordkey 75" trả về mọi sản phẩm có một trong hai từ. FULLTEXT cũng bỏ qua từ quá ngắn.
+- Quyết định: thử ba bước, dừng ở bước đầu tiên có kết quả: (1) khớp đủ mọi từ, từ ngắn dùng LIKE; (2) truy vấn OR đúng như PLAN; (3) `LIKE %q%`. Trang tìm kiếm nói rõ khi kết quả chỉ khớp một phần.
+- `/search` không có từ khoá thì liệt kê toàn bộ sản phẩm. `/search` để noindex.
+
+## 2026-12-22: Phase 4, nghĩa của bộ lọc
+- Trong một nhóm là OR, giữa các nhóm là AND. Số đếm cạnh mỗi lựa chọn không tính bộ lọc của chính nhóm đó; lựa chọn có 0 kết quả bị khoá.
+- Khoảng giá so với `min_price`. Sản phẩm "đang bán" = `active` và có ít nhất một biến thể `active`. Danh mục cha gồm cả sản phẩm của danh mục con.
+
+## 2026-12-22: Phase 4, trang sản phẩm
+- Chọn biến thể có thứ bậc: nhóm đứng trước quyết định nhóm sau, nhóm đầu không bao giờ bị khoá. Tổ hợp không tồn tại thì khoá; tổ hợp hết hàng vẫn chọn được (gạch ngang) để bấm "Báo khi có hàng". Biến thể đang chọn nằm trên URL `?v=SKU`; mặc định là biến thể còn hàng đầu tiên. Thứ tự nhóm lấy từ tên biến thể vì MySQL sắp lại khoá JSON.
+- Nút "Thêm vào giỏ" và "Mua ngay" bị khoá, kèm câu "Giỏ hàng chưa mở nên hiện chưa đặt mua được trên trang này." `TODO(phase-5)`: nối action thêm vào giỏ rồi bỏ câu này. Không giả vờ đã thêm.
+- Chỉ lộ số tồn chính xác khi còn ≤ 5. Tên người đánh giá/hỏi rút gọn dạng "Trang N.".
+- Form đặt câu hỏi để Phase 7 (`TODO(phase-7)`), Phase 4 chỉ hiện hỏi đáp đã trả lời.
+
+## 2026-12-22: Phase 4, yêu thích, báo có hàng, vừa xem, so sánh
+- Trang `/account/wishlist` làm luôn ở Phase 4 để nút Yêu thích có chỗ xem lại. Hai action của phase này không gọi `updateTag`: yêu thích và đăng ký báo hàng luôn đọc theo request, không cache.
+- Báo khi có hàng: mỗi cặp (biến thể, email) một lượt chờ, chống trùng bằng khoá dòng biến thể; tối đa 20 lượt chờ mỗi email vì form này công khai. Phase 4 chỉ lưu đăng ký, việc gửi email thuộc phase xử lý nhập kho.
+- Vừa xem và so sánh chỉ lưu id trong `localStorage`; thẻ sản phẩm lấy lại từ `/api/products` nên giá luôn mới. `/compare?ids=` chia sẻ được, mở `/compare` trống thì lấy id từ `localStorage`.
+
+## 2026-12-22: Phase 4, giao diện
+- Hero: chữ nằm cạnh ảnh, không đè lên ảnh (ảnh do admin tải lên, không kiểm soát được độ tương phản); tối đa 2 banner, không carousel. Chia hai cột từ `xl` để ảnh không bị cắt.
+- Thêm token `photo`/`photo-ink`: nền trắng cho ảnh sản phẩm ở cả hai giao diện.
+- `SearchForm` thành client component (combobox gợi ý). Vẫn là form GET `/search` nên chạy được khi chưa có JS.
+- 404 trong nhóm `(shop)` có file riêng `(shop)/not-found.tsx`: dùng chung `not-found.tsx` gốc thì header và footer hiện hai lần. Với trang động, lần mở đầu tiên của một slug sai có thể trả HTTP 200 kèm `noindex` vì đã bắt đầu stream (đúng như docs `loading.md`, mục "Status codes").
+
+## 2026-12-22: `useEarlyChoices`, giữ lựa chọn bấm trước khi trang hydrate
+- Bối cảnh: thử với Playwright thấy bấm radio/checkbox trước khi hydrate xong thì ô đổi trên màn hình nhưng React không gọi `onChange`: lọc không chạy, còn radio biến thể thì kẹt (bấm lại cũng không ăn).
+- Quyết định: hook `src/components/ui/use-early-choices.ts` phát lại các lựa chọn đó đúng một lần sau hydrate. Biến thể dùng `useOptimistic` để nút đổi ngay, không chờ URL.
+- Hệ quả: form có radio/checkbox điều khiển bởi React ở phase sau nên dùng lại hook này. Mới kiểm bằng script ngoài repo (CPU giảm 1x, 4x, 8x, và bấm Back về danh sách đã lọc); Phase 10 nên thêm vào E2E.
+- Cùng đợt này sửa `useModalDialog`: đóng dialog khi rời trang, vì Next giữ trang cũ ở trạng thái ẩn và dialog còn mở sẽ khoá trang mới.

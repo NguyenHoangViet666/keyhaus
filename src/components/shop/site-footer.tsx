@@ -1,9 +1,10 @@
 import Link from "next/link";
 
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
+import { getCategoryTree } from "@/lib/data/catalog";
 
 import { Logo } from "./logo";
-import { ACCOUNT_LINKS, categoryHref, SHOP_CATEGORIES } from "./nav-data";
+import { ACCOUNT_LINKS, categoryHref } from "./nav-data";
 
 // Facts from the shop rules (PLAN 6.6, 6.9, 6.11), not marketing lines.
 const BUYING_FACTS = [
@@ -13,7 +14,8 @@ const BUYING_FACTS = [
   "Tích 1 điểm cho mỗi 10.000₫ khi đơn giao thành công, 1 điểm = 100₫.",
 ] as const;
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const categories = await getCategoryTree();
   return (
     <footer className="mt-auto border-t border-ink bg-paper">
       <div className="mx-auto grid max-w-7xl gap-x-8 gap-y-10 px-4 py-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.6fr] lg:px-6">
@@ -28,7 +30,7 @@ export function SiteFooter() {
         <nav aria-label="Danh mục (chân trang)">
           <h2 className="mb-3 eyebrow text-ink-2">Cửa hàng</h2>
           <ul className="flex flex-col gap-2 text-sm">
-            {SHOP_CATEGORIES.map((category) => (
+            {categories.map((category) => (
               <li key={category.slug}>
                 <Link
                   href={categoryHref(category.slug)}

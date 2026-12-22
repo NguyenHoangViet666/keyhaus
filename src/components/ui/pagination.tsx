@@ -13,7 +13,7 @@ export type PaginationProps = {
   /** Path of the list, e.g. "/c/ban-phim" or "/admin/orders". */
   pathname: string;
   /** Current filters; kept on every page link. */
-  searchParams?: SearchParamsRecord;
+  searchParams?: SearchParamsRecord | URLSearchParams;
   page: number;
   totalPages: number;
   /** Query parameter name, "page" by default. */

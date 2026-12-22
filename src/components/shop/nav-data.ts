@@ -1,34 +1,19 @@
-/**
- * Storefront category menu. Mirrors the seeded categories (PLAN 11) so the
- * header works before the catalog data layer exists.
- * TODO(phase-4): read active categories from the cached catalog query
- * ('use cache' + cacheTag('catalog')) instead of this static list.
- */
-export type NavCategory = {
-  slug: string;
-  name: string;
-  children?: ReadonlyArray<{ slug: string; name: string }>;
-};
+import type { CategoryNode } from "@/lib/data/catalog-types";
 
-export const SHOP_CATEGORIES: ReadonlyArray<NavCategory> = [
-  {
-    slug: "ban-phim",
-    name: "Bàn phím",
-    children: [
-      { slug: "ban-phim-60-65", name: "60–65%" },
-      { slug: "ban-phim-75", name: "75%" },
-      { slug: "ban-phim-tkl", name: "TKL" },
-      { slug: "ban-phim-full-size", name: "Full-size" },
-    ],
-  },
-  { slug: "switch", name: "Switch" },
-  { slug: "keycap", name: "Keycap" },
-  { slug: "ke-tay", name: "Kê tay" },
-  { slug: "lot-chuot", name: "Lót chuột" },
-  { slug: "cap-phu-kien", name: "Cáp & phụ kiện" },
-];
+export type NavCategories = ReadonlyArray<CategoryNode>;
 
 export const categoryHref = (slug: string) => `/c/${slug}`;
+export const brandHref = (slug: string) => `/brands/${slug}`;
+
+/** Product page, optionally on one variant (`?v=SKU`, PLAN 8.1). */
+export const productHref = (slug: string, sku?: string) =>
+  sku ? `/p/${slug}?v=${encodeURIComponent(sku)}` : `/p/${slug}`;
+
+/** "Bàn phím 75%" under "Bàn phím" is just "75%" in a menu. */
+export function shortCategoryName(name: string, parentName: string): string {
+  const prefix = `${parentName} `;
+  return name.startsWith(prefix) ? name.slice(prefix.length) : name;
+}
 
 export const ACCOUNT_LINKS = [
   { href: "/account", label: "Tài khoản" },

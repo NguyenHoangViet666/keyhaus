@@ -2,17 +2,21 @@ import type { Metadata, Viewport } from "next";
 
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { ToastProvider } from "@/components/ui/toast";
+import { getEnv } from "@/lib/env";
 
 import { fontVariables } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  // Canonical and Open Graph links are written as paths and resolved here.
+  metadataBase: new URL(getEnv().APP_URL),
   title: {
     default: "KeyHaus",
     template: "%s · KeyHaus",
   },
   description: "Bàn phím cơ, switch, keycap và đồ setup bàn làm việc.",
   applicationName: "KeyHaus",
+  openGraph: { siteName: "KeyHaus", locale: "vi_VN", type: "website" },
 };
 
 export const viewport: Viewport = {

@@ -1,3 +1,4 @@
+import { CompareBar } from "@/components/catalog/compare-bar";
 import { SiteFooter } from "@/components/shop/site-footer";
 import { SiteHeader } from "@/components/shop/site-header";
 
@@ -19,6 +20,7 @@ export default function ShopLayout({ children }: LayoutProps<"/">) {
         {children}
       </main>
       <SiteFooter />
+      <CompareBar />
     </>
   );
 }

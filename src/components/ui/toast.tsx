@@ -104,7 +104,7 @@ function Toaster({
   return (
     <section
       aria-label="Thông báo"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex flex-col items-stretch p-4 sm:inset-x-auto sm:right-0 sm:w-96 [&>ol+ol:not(:empty)]:mt-2"
+      className="pointer-events-none fixed inset-x-0 bottom-[var(--bottom-bar,0px)] z-50 flex flex-col items-stretch p-4 sm:inset-x-auto sm:right-0 sm:w-96 [&>ol+ol:not(:empty)]:mt-2"
     >
       <ol
         aria-live="polite"

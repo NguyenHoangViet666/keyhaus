@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * Root 404: unmatched URLs and every notFound() without a closer boundary.
- * It replaces the (shop) layout, so it brings the header and footer itself.
+ * Root 404: unmatched URLs and every notFound() outside the (shop) group,
+ * which has its own. No shop layout here, so it brings the header and footer.
  */
 export default function NotFound() {
   return (

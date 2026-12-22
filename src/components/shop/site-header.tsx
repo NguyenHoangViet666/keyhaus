@@ -3,21 +3,24 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { getCategoryTree } from "@/lib/data/catalog";
 
 import { HeaderAccount, HeaderAccountFallback } from "./header-account";
 import { HeaderIconLink } from "./header-icon-link";
 import { Logo } from "./logo";
 import { MobileMenu } from "./mobile-menu";
-import { categoryHref, SHOP_CATEGORIES } from "./nav-data";
+import { categoryHref } from "./nav-data";
 import { SearchForm } from "./search-form";
 
 /**
- * Storefront header: logo, category menu, search, account/wishlist/cart.
+ * Storefront header: logo, category menu (cached, tag `catalog`), search,
+ * account/wishlist/cart.
  * The signed-in state renders inside <Suspense> so the rest of the header
  * stays in the prerendered shell (PLAN 2.2); the cart count (Phase 5) will
  * do the same.
  */
-export function SiteHeader() {
+export async function SiteHeader() {
+  const categories = await getCategoryTree();
   return (
     <>
       <section
@@ -28,16 +31,16 @@ export function SiteHeader() {
         <span className="hidden sm:inline"> · Đổi trả trong 7 ngày</span>
       </section>
       <header className="z-30 border-b border-ink bg-paper lg:sticky lg:top-0">
-        <div className="mx-auto grid max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-3 px-4 py-3 lg:grid-cols-[auto_minmax(0,36rem)_1fr] lg:gap-x-8 lg:px-6">
+        <div className="mx-auto grid max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-3 px-4 py-3 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-8 lg:px-6">
           <div className="flex items-center gap-1">
-            <MobileMenu />
+            <MobileMenu categories={categories} />
             <Logo />
           </div>
 
           <SearchForm
             id="site-search"
             label="Tìm sản phẩm"
-            className="col-span-3 row-start-2 lg:col-span-1 lg:col-start-2 lg:row-start-1"
+            className="col-span-3 row-start-2 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:max-w-xl"
           />
 
           <div className="col-start-3 row-start-1 flex items-center justify-self-end">
@@ -67,7 +70,7 @@ export function SiteHeader() {
           className="hidden border-t border-rule lg:block"
         >
           <ul className="mx-auto flex max-w-7xl px-6">
-            {SHOP_CATEGORIES.map((category) => (
+            {categories.map((category) => (
               <li
                 key={category.slug}
                 className="border-r border-rule first:border-l"

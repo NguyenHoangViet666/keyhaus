@@ -1,11 +1,13 @@
 import Link from "next/link";
 
 import { KeycapRow } from "@/components/shop/keycap-row";
-import { categoryHref, SHOP_CATEGORIES } from "@/components/shop/nav-data";
+import { categoryHref } from "@/components/shop/nav-data";
 import { SearchForm } from "@/components/shop/search-form";
 import { buttonClasses } from "@/components/ui/button";
+import { getCategoryTree } from "@/lib/data/catalog";
 
-export function NotFoundView() {
+export async function NotFoundView() {
+  const categories = await getCategoryTree();
   return (
     <section className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-12 lg:grid-cols-[auto_1fr] lg:gap-16 lg:px-6 lg:py-20">
       <KeycapRow text="404" accentIndex={1} />
@@ -24,7 +26,7 @@ export function NotFoundView() {
           className="max-w-md"
         />
         <ul className="flex flex-wrap gap-2 pt-2">
-          {SHOP_CATEGORIES.map((category) => (
+          {categories.map((category) => (
             <li key={category.slug}>
               <Link
                 href={categoryHref(category.slug)}

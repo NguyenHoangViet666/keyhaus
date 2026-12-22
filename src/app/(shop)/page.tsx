@@ -1,69 +1,293 @@
 import { ArrowRight } from "lucide-react";
+import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 
-import { categoryHref, SHOP_CATEGORIES } from "@/components/shop/nav-data";
+import { FlashSaleStrip } from "@/components/catalog/flash-sale";
+import { ProductGrid } from "@/components/catalog/product-grid";
+import { RecentlyViewed } from "@/components/catalog/recently-viewed";
+import { SectionHeading } from "@/components/catalog/section-heading";
+import {
+  brandHref,
+  categoryHref,
+  shortCategoryName,
+} from "@/components/shop/nav-data";
+import { cn } from "@/lib/cn";
+import { getFlashSales, getHome } from "@/lib/data/catalog";
+import type { BannerDTO, HomeDTO } from "@/lib/data/catalog-types";
 
-// TODO(phase-4): hero banner, flash sale strip, best sellers, new arrivals,
-// brands (PLAN 8.1). Until then the home page is the category index.
-const CATEGORY_NOTES: Record<string, string> = {
-  "ban-phim": "60% tới full-size, có dây và không dây, nhiều bản hot-swap.",
-  switch: "Gói 35, 70, 90 con. Linear, tactile, clicky.",
-  keycap: "PBT và ABS, chân MX, layout ANSI.",
-  "ke-tay": "Gỗ, resin và da, đủ cỡ cho 60% tới full-size.",
-  "lot-chuot": "Vải đế cao su, viền may, size S tới XL.",
-  "cap-phu-kien": "Cáp xoắn USB-C, dụng cụ nhổ keycap, bộ lube.",
+export const metadata: Metadata = {
+  title: { absolute: "KeyHaus · Bàn phím cơ và đồ setup bàn làm việc" },
+  alternates: { canonical: "/" },
 };
 
-export default function HomePage() {
-  return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-10 lg:px-6 lg:py-14">
-      <p className="eyebrow text-ink-2">
-        Danh mục · {SHOP_CATEGORIES.length} nhóm hàng
-      </p>
-      <h1 className="mt-3 max-w-3xl text-4xl leading-[1.05] sm:text-5xl lg:text-6xl">
-        Bàn phím cơ và đồ setup cho bàn làm việc
-      </h1>
-      <p className="mt-4 max-w-xl text-base leading-7 text-ink-2">
-        Chọn theo layout, loại switch và kết nối. Mỗi sản phẩm có bảng thông số
-        đầy đủ để so trước khi mua.
-      </p>
+const section = "mx-auto w-full max-w-7xl px-4 lg:px-6";
 
-      <ul className="mt-10 grid grid-cols-1 border-t border-l border-rule sm:grid-cols-2 lg:grid-cols-3">
-        {SHOP_CATEGORIES.map((category, index) => (
-          <li key={category.slug} className="border-r border-b border-rule">
+export default async function HomePage() {
+  const [home, flash] = await Promise.all([getHome(), getFlashSales()]);
+  return (
+    <div className="flex flex-col gap-14 pb-16 lg:gap-20 lg:pb-24">
+      <Hero hero={home.hero} categories={home.categories} />
+      <FlashSaleStrip
+        sales={flash.sales}
+        asOf={flash.asOf}
+        className={section}
+      />
+      {home.bestSellers.length > 0 ? (
+        <section aria-labelledby="home-best" className={section}>
+          <SectionHeading
+            id="home-best"
+            title="Bán chạy"
+            href="/search?sort=best_selling"
+            linkLabel="Xem tất cả sản phẩm"
+          />
+          <ProductGrid products={home.bestSellers} asOf={home.asOf} />
+        </section>
+      ) : null}
+      <CategoryIndex categories={home.categories} />
+      {home.newArrivals.length > 0 ? (
+        <section aria-labelledby="home-new" className={section}>
+          <SectionHeading
+            id="home-new"
+            title="Mới về"
+            href="/search?sort=newest"
+            linkLabel="Xem hàng mới"
+          />
+          <ProductGrid products={home.newArrivals} asOf={home.asOf} />
+        </section>
+      ) : null}
+      {home.strip ? <StripBanner banner={home.strip} /> : null}
+      <BrandIndex brands={home.brands} />
+      <RecentlyViewed className={section} />
+    </div>
+  );
+}
+
+/**
+ * Ruled block, not an overlay: banner photos come from the admin, so text
+ * never sits on top of them. The artwork of a banner is on its right side.
+ * Two columns only from xl, where the block has its full, fixed width: any
+ * narrower and the photo would be cropped.
+ */
+function Hero({
+  hero,
+  categories,
+}: {
+  hero: BannerDTO[];
+  categories: HomeDTO["categories"];
+}) {
+  const [main, second] = hero;
+  const keyboards = categories.find((item) => item.children.length > 0);
+  return (
+    <div className="border-b border-ink">
+      <div className="mx-auto grid max-w-7xl xl:grid-cols-[2fr_3fr] xl:px-6">
+        <div className="flex flex-col border-rule xl:border-l">
+          <div className="flex flex-1 flex-col justify-center gap-4 px-4 py-8 lg:px-6 xl:px-8">
+            <h1 className="text-4xl leading-[1.08] sm:text-5xl">
+              Bàn phím cơ và đồ setup cho bàn làm việc
+            </h1>
+            <p className="max-w-md text-base leading-7 text-ink-2">
+              Chọn theo layout, switch và kết nối. Sản phẩm nào cũng có bảng
+              thông số để so trước khi mua.
+            </p>
+            {keyboards ? (
+              <ul className="flex flex-wrap gap-2 pt-1">
+                {keyboards.children.map((child) => (
+                  <li key={child.slug}>
+                    <Link
+                      href={categoryHref(child.slug)}
+                      className="inline-flex h-10 items-center rounded-xs border border-ink px-3 font-mono text-sm transition-colors duration-150 hover:bg-ink hover:text-paper"
+                    >
+                      <span className="sr-only">{keyboards.name} </span>
+                      {shortCategoryName(child.name, keyboards.name)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+          {second ? (
+            <HeroBanner
+              banner={second}
+              className="border-t border-rule"
+              imageClassName="h-32 sm:h-40 xl:h-28"
+              sizes="(min-width: 1280px) 500px, 100vw"
+            />
+          ) : null}
+        </div>
+        {main ? (
+          <HeroBanner
+            banner={main}
+            eager
+            className="border-t border-rule max-xl:order-first max-xl:border-t-0 xl:border-x xl:border-t-0"
+            imageClassName="h-56 sm:h-80 xl:h-auto xl:min-h-[24rem] xl:flex-1"
+            sizes="(min-width: 1280px) 1200px, 160vw"
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function HeroBanner({
+  banner,
+  eager = false,
+  className,
+  imageClassName,
+  sizes,
+}: {
+  banner: BannerDTO;
+  eager?: boolean;
+  className?: string;
+  imageClassName: string;
+  sizes: string;
+}) {
+  return (
+    <Link
+      href={banner.linkUrl}
+      className={cn(
+        "group flex flex-col focus-visible:-outline-offset-2",
+        className,
+      )}
+    >
+      <span className={cn("relative block bg-paper-2", imageClassName)}>
+        <Image
+          src={banner.imageUrl}
+          alt=""
+          fill
+          sizes={sizes}
+          loading={eager ? "eager" : "lazy"}
+          fetchPriority={eager ? "high" : "auto"}
+          className="object-cover object-right"
+        />
+      </span>
+      <span className="flex items-center justify-between gap-4 border-t border-rule px-4 py-4 transition-colors duration-150 group-hover:bg-paper-2 lg:px-6 xl:px-8">
+        <span className="flex flex-col gap-0.5">
+          <span
+            className={cn(
+              "font-bold tracking-tight",
+              eager ? "text-xl sm:text-2xl" : "text-lg",
+            )}
+          >
+            {banner.title}
+          </span>
+          {banner.subtitle ? (
+            <span className="text-sm leading-6 text-ink-2">
+              {banner.subtitle}
+            </span>
+          ) : null}
+        </span>
+        <ArrowRight aria-hidden className="size-5 shrink-0" />
+      </span>
+    </Link>
+  );
+}
+
+function CategoryIndex({ categories }: { categories: HomeDTO["categories"] }) {
+  if (categories.length === 0) return null;
+  return (
+    <section aria-labelledby="home-categories" className={section}>
+      <SectionHeading id="home-categories" title="Danh mục" />
+      <ul className="grid border-t border-l border-rule sm:grid-cols-2 lg:grid-cols-3">
+        {categories.map((category) => (
+          <li
+            key={category.slug}
+            className="flex min-w-0 border-r border-b border-rule"
+          >
             <Link
               href={categoryHref(category.slug)}
-              className="group flex h-full flex-col gap-3 p-5 transition-colors duration-150 hover:bg-paper-2 focus-visible:-outline-offset-2"
+              className="flex flex-1 items-center gap-4 p-3 transition-colors duration-150 hover:bg-paper-2 focus-visible:-outline-offset-2 sm:p-4"
             >
-              <span className="eyebrow text-ink-2">
-                {String(index + 1).padStart(2, "0")}
+              <span className="relative aspect-[4/3] w-28 shrink-0 border border-rule bg-photo">
+                {category.image ? (
+                  <Image
+                    src={category.image.url}
+                    alt=""
+                    fill
+                    sizes="112px"
+                    className="object-contain"
+                  />
+                ) : null}
               </span>
-              <span className="flex items-center justify-between gap-4 text-xl font-bold tracking-tight">
-                {category.name}
-                <ArrowRight
-                  aria-hidden
-                  className="size-5 shrink-0 text-ink-2 transition-colors duration-150 group-hover:text-ink"
-                />
+              <span className="flex min-w-0 flex-col gap-1">
+                <span className="text-lg leading-6 font-bold tracking-tight">
+                  {category.name}
+                </span>
+                <span className="font-mono text-xs leading-5 text-ink-2 tabular">
+                  {category.productCount} sản phẩm
+                </span>
               </span>
-              <span className="text-sm leading-6 text-ink-2">
-                {CATEGORY_NOTES[category.slug]}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function StripBanner({ banner }: { banner: BannerDTO }) {
+  return (
+    <div className={section}>
+      <Link
+        href={banner.linkUrl}
+        className="group flex items-stretch border border-ink transition-colors duration-150 hover:bg-paper-2"
+      >
+        <span className="flex flex-1 flex-col gap-1 px-4 py-4 sm:px-6">
+          <span className="text-lg leading-7 font-bold tracking-tight">
+            {banner.title}
+          </span>
+          {banner.subtitle ? (
+            <span className="text-sm leading-6 text-ink-2">
+              {banner.subtitle}
+            </span>
+          ) : null}
+        </span>
+        <span className="relative hidden w-2/5 border-l border-ink bg-paper-2 sm:block">
+          <Image
+            src={banner.imageUrl}
+            alt=""
+            fill
+            sizes="80vw"
+            className="object-cover object-right"
+          />
+        </span>
+      </Link>
+    </div>
+  );
+}
+
+function BrandIndex({ brands }: { brands: HomeDTO["brands"] }) {
+  if (brands.length === 0) return null;
+  return (
+    <section aria-labelledby="home-brands" className={section}>
+      <SectionHeading id="home-brands" title="Thương hiệu" />
+      <ul className="grid border-t border-l border-rule sm:grid-cols-2 lg:grid-cols-3">
+        {brands.map((brand) => (
+          <li
+            key={brand.slug}
+            className="flex min-w-0 border-r border-b border-rule"
+          >
+            <Link
+              href={brandHref(brand.slug)}
+              className="flex flex-1 flex-col gap-2 p-5 transition-colors duration-150 hover:bg-paper-2 focus-visible:-outline-offset-2"
+            >
+              <span className="flex items-baseline justify-between gap-3">
+                <span className="text-xl leading-7 font-bold tracking-tight">
+                  {brand.name}
+                </span>
+                <span className="font-mono text-xs text-ink-2 tabular">
+                  {brand.productCount} sản phẩm
+                </span>
               </span>
-              {category.children ? (
-                <span className="mt-auto flex flex-wrap gap-1.5 pt-2">
-                  {category.children.map((child) => (
-                    <span
-                      key={child.slug}
-                      className="rounded-xs border border-rule-strong px-2 py-0.5 font-mono text-xs text-ink-2"
-                    >
-                      {child.name}
-                    </span>
-                  ))}
+              {brand.description ? (
+                <span className="text-sm leading-6 text-ink-2">
+                  {brand.description}
                 </span>
               ) : null}
             </Link>
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   );
 }

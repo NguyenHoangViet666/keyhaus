@@ -114,6 +114,9 @@ export const nextCacheMock = {
   updateTag: vi.fn(),
   revalidateTag: vi.fn(),
   revalidatePath: vi.fn(),
+  // Cached functions run as plain functions in tests.
+  cacheLife: vi.fn(),
+  cacheTag: vi.fn(),
 };
 
 /** Awaits an action that should end in `redirect()`, returns the target. */

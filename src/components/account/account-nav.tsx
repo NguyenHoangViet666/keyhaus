@@ -8,10 +8,11 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { logoutAction } from "@/lib/actions/auth";
 import { cn } from "@/lib/cn";
 
-// TODO(phase-5..7): orders, addresses, returns, wishlist and points pages
-// join this list as they are built (PLAN 8.2).
+// TODO(phase-5..7): orders, addresses, returns and points pages join this
+// list as they are built (PLAN 8.2).
 const ACCOUNT_NAV = [
   { href: "/account", label: "Tổng quan" },
+  { href: "/account/wishlist", label: "Yêu thích" },
   { href: "/account/profile", label: "Hồ sơ" },
   { href: "/account/password", label: "Đổi mật khẩu" },
 ] as const;
@@ -20,7 +21,7 @@ const ACCOUNT_NAV = [
 export function AccountNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Mục tài khoản" className="flex flex-col gap-4">
+    <nav aria-label="Mục tài khoản" className="flex min-w-0 flex-col gap-4">
       <ul className="flex gap-0 overflow-x-auto border-b border-rule lg:flex-col lg:border-t lg:border-b-0">
         {ACCOUNT_NAV.map((item) => {
           const current = pathname === item.href;

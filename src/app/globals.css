@@ -100,6 +100,9 @@
   --color-danger-ink: var(--danger-ink);
   --color-danger-text: var(--danger-text);
   --color-overlay: var(--overlay);
+  /* Product photos are cut out on white in both themes. */
+  --color-photo: #ffffff;
+  --color-photo-ink: #151515;
 
   --font-sans:
     var(--font-be-vietnam-pro), ui-sans-serif, system-ui, -apple-system,
@@ -181,6 +184,11 @@
 
   ::backdrop {
     background-color: var(--overlay);
+  }
+
+  /* Toasts sit above the compare bar instead of covering its buttons. */
+  html:has([data-bottom-bar]) {
+    --bottom-bar: 3.5rem;
   }
 }
 
