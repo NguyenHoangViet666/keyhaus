@@ -6,7 +6,7 @@ import { useFocusFirstError } from "@/components/forms/use-focus-first-error";
 import { useToast } from "@/components/ui/toast";
 import type { ActionResult, FormState } from "@/lib/actions/types";
 
-export type AdminFormAction<T = unknown> = (
+export type AdminFormAction<T = void> = (
   previous: FormState<T>,
   formData: FormData,
 ) => Promise<ActionResult<T>>;

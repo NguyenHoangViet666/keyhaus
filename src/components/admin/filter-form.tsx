@@ -44,10 +44,10 @@ export function FilterForm({
       onSubmit={submit}
       role="search"
       aria-label="Lọc danh sách"
-      className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap"
+      className="grid grid-cols-2 items-end gap-3 lg:flex lg:flex-wrap"
     >
       {children}
-      <div className="flex gap-2">
+      <div className="col-span-2 flex gap-2">
         <Button type="submit" variant="secondary" loading={pending}>
           Lọc
         </Button>

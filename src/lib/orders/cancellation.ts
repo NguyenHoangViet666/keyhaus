@@ -6,13 +6,11 @@ import {
   couponRedemptions,
   coupons,
   flashSaleItems,
-  inventoryMovements,
   orderEvents,
   orders,
   payments,
   pointLedger,
   users,
-  variants,
 } from "@/lib/db/schema";
 import { withTransaction, type Tx } from "@/lib/db/tx";
 import {
@@ -23,16 +21,11 @@ import {
 } from "@/lib/domain/order-status";
 import { sumUnits } from "@/lib/domain/orders";
 import { pointsChangesOnCancel } from "@/lib/domain/points";
+import { changeStock } from "@/lib/inventory/movements";
 import { orderCancelledEmail } from "@/lib/mail/order-templates";
 
 import type { OrderEffects } from "./effects";
-import {
-  lockOwnOrder,
-  lockVariants,
-  ORDER_TX,
-  selectItems,
-  type LockedOrder,
-} from "./locks";
+import { lockOwnOrder, ORDER_TX, selectItems, type LockedOrder } from "./locks";
 import { queueOrderMail } from "./mails";
 
 export type Cancellation = {
@@ -71,33 +64,18 @@ export async function cancelLockedOrder(
   const units = sumUnits(
     items.map((item) => ({ id: item.variantId, quantity: item.quantity })),
   );
-  const stock = new Map(
-    (
-      await lockVariants(
-        tx,
-        units.map((unit) => unit.id),
-      )
-    ).map((variant) => [variant.id, variant.stock]),
-  );
-  for (const { id, quantity } of units) {
-    await tx
-      .update(variants)
-      .set({ stock: sql`${variants.stock} + ${quantity}`, updatedAt: now })
-      .where(eq(variants.id, id));
-  }
-  await tx.insert(inventoryMovements).values(
-    units.map(({ id, quantity }) => ({
-      variantId: id,
-      delta: quantity,
-      reason: "order_cancel" as const,
-      refType: "order",
-      refId: order.id,
+  const returned = await changeStock(
+    tx,
+    units.map(({ id, quantity }) => ({ variantId: id, delta: quantity })),
+    {
+      reason: "order_cancel",
+      ref: { type: "order", id: order.id },
       note: `Hủy đơn ${order.code}`,
       actorId,
-      stockAfter: (stock.get(id) ?? 0) + quantity,
-      createdAt: now,
-    })),
+    },
+    now,
   );
+  if (!returned.ok) throw new Error(`order ${order.code}: stock went down`);
 
   const flashUnits = sumUnits(
     items.map((item) => ({
@@ -216,7 +194,7 @@ export async function cancelLockedOrder(
   );
   return {
     productIds: [...new Set(items.map((item) => item.productId))],
-    mailIds: [mailId],
+    mailIds: [mailId, ...returned.mailIds],
   };
 }
 

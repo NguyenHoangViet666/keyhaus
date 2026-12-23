@@ -51,7 +51,7 @@ export function SearchFilter({
   placeholder: string;
 }) {
   return (
-    <Field label={label} className="lg:w-72">
+    <Field label={label} className="col-span-2 lg:w-72">
       <Input
         type="search"
         name="q"

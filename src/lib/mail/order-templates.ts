@@ -154,3 +154,82 @@ export function refundDueEmail(
   });
   return { subject: heading, ...rendered };
 }
+
+/** Steps the shop takes with an order (PLAN 6.5). */
+export function orderConfirmedEmail(order: OrderMailData): EmailTemplate {
+  const heading = `Shop đã xác nhận đơn ${order.code}`;
+  const rendered = renderEmail({
+    preheader: "Shop đang đóng gói hàng.",
+    heading,
+    paragraphs: [
+      `Chào ${order.customerName},`,
+      `KeyHaus đã xác nhận đơn ${order.code} và đang đóng gói. Bạn sẽ nhận thêm một email kèm mã vận đơn khi hàng được gửi đi.`,
+    ],
+    receipt: receiptOf(order),
+    action: seeOrder(order),
+  });
+  return { subject: heading, ...rendered };
+}
+
+export function orderShippedEmail(
+  order: OrderMailData,
+  parcel: { trackingCode: string; carrier: string | null },
+): EmailTemplate {
+  const heading = `Đơn ${order.code} đang trên đường giao`;
+  const rendered = renderEmail({
+    preheader: `Mã vận đơn ${parcel.trackingCode}.`,
+    heading,
+    paragraphs: [
+      `Chào ${order.customerName},`,
+      `KeyHaus đã giao đơn ${order.code} cho đơn vị vận chuyển.`,
+      ...(parcel.carrier ? [`Đơn vị vận chuyển: ${parcel.carrier}.`] : []),
+      `Mã vận đơn: ${parcel.trackingCode}.`,
+      `Giao tới: ${order.ship.name}, ${order.ship.phone}, ${addressLine(order.ship)}.`,
+      ...(order.paymentMethod === "cod"
+        ? [`Bạn trả ${formatVnd(order.total)} khi nhận hàng.`]
+        : []),
+    ],
+    action: seeOrder(order),
+  });
+  return { subject: heading, ...rendered };
+}
+
+export function orderDeliveredEmail(
+  order: OrderMailData,
+  after: { pointsEarned: number; returnDays: number },
+): EmailTemplate {
+  const heading = `Đơn ${order.code} đã giao`;
+  const rendered = renderEmail({
+    preheader: "Cảm ơn bạn đã mua hàng ở KeyHaus.",
+    heading,
+    paragraphs: [
+      `Chào ${order.customerName},`,
+      `Đơn ${order.code} đã được giao. Cảm ơn bạn đã mua hàng ở KeyHaus.`,
+      ...(after.pointsEarned > 0
+        ? [`Bạn được cộng ${formatPoints(after.pointsEarned)} cho đơn này.`]
+        : []),
+      `Nếu hàng có vấn đề, bạn gửi yêu cầu đổi trả trong ${after.returnDays} ngày ở trang đơn hàng. Bạn cũng có thể viết đánh giá cho từng sản phẩm ở đó.`,
+    ],
+    action: seeOrder(order),
+  });
+  return { subject: heading, ...rendered };
+}
+
+/** The shop has sent back money it should not have kept. */
+export function moneyReturnedEmail(
+  order: OrderMailData,
+  amount: number,
+): EmailTemplate {
+  const heading = `Đã hoàn ${formatVnd(amount)} cho đơn ${order.code}`;
+  const rendered = renderEmail({
+    preheader: "Khoản thanh toán VNPay của bạn đã được hoàn lại.",
+    heading,
+    paragraphs: [
+      `Chào ${order.customerName},`,
+      `KeyHaus đã hoàn lại ${formatVnd(amount)} bạn thanh toán qua VNPay cho đơn ${order.code}.`,
+      "Thời gian tiền về tài khoản tùy ngân hàng của bạn.",
+    ],
+    action: seeOrder(order),
+  });
+  return { subject: heading, ...rendered };
+}

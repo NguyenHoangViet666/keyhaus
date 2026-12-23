@@ -1,3 +1,5 @@
+import { formatVnd } from "../domain/money";
+import { formatPoints } from "../domain/points";
 import { renderEmail } from "./layout";
 import type { EmailTemplate } from "./templates";
 
@@ -29,6 +31,92 @@ export function returnRequestedEmail(request: ReturnMailData): EmailTemplate {
       ...(request.note ? [`Ghi chú: ${request.note}`] : []),
     ],
     action: { label: "Xem yêu cầu", url: request.returnsUrl },
+  });
+  return { subject: heading, ...rendered };
+}
+
+const goodsOf = (request: ReturnMailData): string[] =>
+  request.items.map(
+    (item) => `${item.quantity} × ${item.productName}, ${item.variantName}`,
+  );
+
+const seeRequest = (request: ReturnMailData) => ({
+  label: "Xem yêu cầu",
+  url: request.returnsUrl,
+});
+
+export function returnApprovedEmail(
+  request: ReturnMailData,
+  instructions: string | null,
+): EmailTemplate {
+  const heading = `Yêu cầu đổi trả ${request.code} đã được duyệt`;
+  const rendered = renderEmail({
+    preheader: "Bạn có thể gửi hàng về cho shop.",
+    heading,
+    paragraphs: [
+      `Chào ${request.customerName},`,
+      `KeyHaus đồng ý nhận lại hàng của đơn ${request.orderCode}. Bạn đóng gói hàng kèm đủ phụ kiện và ghi mã ${request.code} lên kiện.`,
+      ...goodsOf(request),
+      ...(instructions ? [instructions] : []),
+    ],
+    action: seeRequest(request),
+  });
+  return { subject: heading, ...rendered };
+}
+
+export function returnRejectedEmail(
+  request: ReturnMailData,
+  reason: string,
+): EmailTemplate {
+  const heading = `Yêu cầu đổi trả ${request.code} không được chấp nhận`;
+  const rendered = renderEmail({
+    preheader: reason.slice(0, 120),
+    heading,
+    paragraphs: [
+      `Chào ${request.customerName},`,
+      `KeyHaus đã xem yêu cầu đổi trả cho đơn ${request.orderCode} và chưa thể nhận lại hàng.`,
+      `Lý do: ${reason}`,
+      "Nếu còn trong hạn đổi trả, bạn có thể gửi yêu cầu mới với mô tả rõ hơn.",
+    ],
+    action: seeRequest(request),
+  });
+  return { subject: heading, ...rendered };
+}
+
+export function returnReceivedEmail(request: ReturnMailData): EmailTemplate {
+  const heading = `Shop đã nhận hàng trả ${request.code}`;
+  const rendered = renderEmail({
+    preheader: "Bước tiếp theo là hoàn tiền.",
+    heading,
+    paragraphs: [
+      `Chào ${request.customerName},`,
+      `KeyHaus đã nhận lại hàng của đơn ${request.orderCode}:`,
+      ...goodsOf(request),
+      "Shop sẽ hoàn tiền và báo lại số tiền qua email.",
+    ],
+    action: seeRequest(request),
+  });
+  return { subject: heading, ...rendered };
+}
+
+export function returnRefundedEmail(
+  request: ReturnMailData,
+  refund: { amount: number; pointsTaken: number },
+): EmailTemplate {
+  const heading = `Đã hoàn ${formatVnd(refund.amount)} cho yêu cầu ${request.code}`;
+  const rendered = renderEmail({
+    preheader: `Cho đơn ${request.orderCode}.`,
+    heading,
+    paragraphs: [
+      `Chào ${request.customerName},`,
+      `KeyHaus đã hoàn ${formatVnd(refund.amount)} cho hàng bạn trả của đơn ${request.orderCode}.`,
+      ...(refund.pointsTaken > 0
+        ? [
+            `Số điểm đã tích cho phần hàng này được thu hồi: ${formatPoints(refund.pointsTaken)}.`,
+          ]
+        : []),
+    ],
+    action: seeRequest(request),
   });
   return { subject: heading, ...rendered };
 }
