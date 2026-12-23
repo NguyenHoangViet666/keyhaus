@@ -10,6 +10,7 @@ import {
 } from "@/lib/mail/order-templates";
 import {
   returnApprovedEmail,
+  returnClosedEmail,
   returnReceivedEmail,
   returnRefundedEmail,
   returnRejectedEmail,
@@ -107,6 +108,7 @@ it("every new mail escapes names and links to one page", () => {
     returnApprovedEmail(request, null),
     returnReceivedEmail(request),
     returnRefundedEmail(request, { amount: 1000, pointsTaken: 0 }),
+    returnClosedEmail(request, { refunded: null }),
     returnRejectedEmail(request, "Lý do <i>"),
     backInStockEmail({
       productName: "Kira <b>75</b>",

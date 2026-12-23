@@ -188,11 +188,8 @@ async function applyMove(
         {
           actor: actor.role,
           actorId: actor.id,
-          reason:
-            move.reason ??
-            (order.status === "shipping"
-              ? "Giao hàng không thành công, hàng đã về lại shop."
-              : "Shop không thể nhận đơn này."),
+          // Only an order nobody has confirmed may go without a reason.
+          reason: move.reason ?? "Shop không thể nhận đơn này.",
         },
         now,
       );

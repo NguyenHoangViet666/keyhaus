@@ -71,6 +71,7 @@ export const moveReturnSchema = z.discriminatedUnion("to", [
   z.object({
     code: returnCode,
     to: z.literal("refunded"),
-    amount: formAmount("số tiền hoàn", { min: 1, max: 4_000_000_000 }),
+    // Whether 0 is right depends on the order, see moveReturn.
+    amount: formAmount("số tiền hoàn", { min: 0, max: 4_000_000_000 }),
   }),
 ]);

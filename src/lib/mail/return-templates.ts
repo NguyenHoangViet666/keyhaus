@@ -120,3 +120,27 @@ export function returnRefundedEmail(
   });
   return { subject: heading, ...rendered };
 }
+
+/**
+ * The goods are back and there is no money to return: earlier requests got
+ * all of it (`refunded`), or coupon and points had paid for these goods.
+ */
+export function returnClosedEmail(
+  request: ReturnMailData,
+  { refunded }: { refunded: number | null },
+): EmailTemplate {
+  const heading = `Đã xử lý xong yêu cầu đổi trả ${request.code}`;
+  const rendered = renderEmail({
+    preheader: `Cho đơn ${request.orderCode}.`,
+    heading,
+    paragraphs: [
+      `Chào ${request.customerName},`,
+      `KeyHaus đã nhận hàng bạn trả của đơn ${request.orderCode}.`,
+      refunded === null
+        ? "Phần hàng này đã được giảm hết bằng mã hoặc điểm nên không có khoản nào phải hoàn."
+        : `Đơn này đã được hoàn đủ ${formatVnd(refunded)} trước đó nên lần này không có khoản hoàn thêm.`,
+    ],
+    action: seeRequest(request),
+  });
+  return { subject: heading, ...rendered };
+}

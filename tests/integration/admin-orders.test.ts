@@ -24,6 +24,7 @@ import { getAdminReturn } from "@/lib/data/admin/returns";
 import { getDashboard } from "@/lib/data/admin/dashboard";
 import { listOrders, readOrderFilters } from "@/lib/data/admin/orders";
 import { closeDb } from "@/lib/db/client";
+import { formatVnd } from "@/lib/domain/money";
 import { settlePayment } from "@/lib/orders/settlement";
 
 import {
@@ -307,6 +308,28 @@ describe("the life of an order", () => {
     );
   });
 
+  it("needs a reason to cancel an order that is on its way", async () => {
+    const { userId } = await createCustomer();
+    const { order: placed } = await order(userId, [[a.id, 1]]);
+    await mustMove(placed.code, "confirmed");
+    await mustMove(placed.code, "shipping", { trackingCode: "T1" });
+    expect(await move(placed.code, "cancelled", { reason: " " })).toMatchObject(
+      {
+        ok: false,
+        fieldErrors: { reason: [expect.stringContaining("lý do")] },
+      },
+    );
+    expect((await orderRow(placed.code)).status).toBe("shipping");
+    await mustMove(placed.code, "cancelled", {
+      reason: "Gọi khách ba lần không được",
+    });
+    expect(await orderRow(placed.code)).toMatchObject({
+      status: "cancelled",
+      cancelled_reason: "Gọi khách ba lần không được",
+    });
+    expect(await stockOf(a.id)).toBe(50);
+  });
+
   it("delivers once when two people press the button together", async () => {
     const { userId } = await createCustomer();
     const { order: placed } = await order(userId, [[a.id, 2]]);
@@ -584,6 +607,85 @@ describe("returns", () => {
     // All 60 points of the order are gone, not one more.
     expect(await pointsOf(userId)).toBe(0);
     expect(await booksOutOfBalance([a.id], [userId])).toEqual([]);
+  });
+
+  it("closes a request with 0₫ when the whole order is already paid back", async () => {
+    const { userId } = await createCustomer();
+    const placed = await deliveredOrder(userId, [[a.id, 2]]);
+    const total = Number((await orderRow(placed.code)).total);
+    const first = await askReturn(userId, placed.code, 1);
+    const second = await askReturn(userId, placed.code, 1);
+    for (const code of [first, second]) {
+      await mustStep(code, "approved");
+      await mustStep(code, "received");
+    }
+    // Not while there is money left to give back.
+    expect(await step(first, "refunded", { amount: "0" })).toMatchObject({
+      ok: false,
+      fieldErrors: { amount: [expect.any(String)] },
+    });
+    await mustStep(first, "refunded", { amount: String(total) });
+    expect((await getAdminReturn(second))?.refund).toEqual({
+      proposed: 0,
+      limit: 0,
+      before: total,
+    });
+
+    const waiting = (await getDashboard(new Date())).waiting.returns;
+    const mailId = await lastMailId();
+    expect(await step(second, "refunded", { amount: "1" })).toMatchObject({
+      ok: false,
+    });
+    await mustStep(second, "refunded", { amount: "0" });
+    expect(await getAdminReturn(second)).toMatchObject({
+      status: "refunded",
+      refundAmount: 0,
+      resolvedBy: expect.any(String),
+    });
+    expect((await getDashboard(new Date())).waiting.returns).toBe(waiting - 1);
+
+    // No money, no points, and a mail that does not talk of a transfer.
+    expect((await orderRow(placed.code)).payment_status).toBe("refunded");
+    expect(await pointsOf(userId)).toBe(0);
+    expect(await booksOutOfBalance([a.id], [userId])).toEqual([]);
+    const [mail] = await mailsSince(mailId);
+    expect(mail?.subject).toBe(`Đã xử lý xong yêu cầu đổi trả ${second}`);
+    expect(mail?.text).toContain(`đã được hoàn đủ ${formatVnd(total)}`);
+    expect(mail?.text).not.toContain(" 0₫");
+    const [event] = await query<{ note: string }>(
+      `SELECT e.note FROM order_events e JOIN orders o ON o.id = e.order_id
+        WHERE o.code = ? ORDER BY e.id DESC LIMIT 1`,
+      [placed.code],
+    );
+    expect(event?.note).toBe(
+      `Shop đã nhận hàng trả ${second}, không còn khoản nào phải hoàn`,
+    );
+  });
+
+  it("closes a request with 0₫ for goods that cost the customer nothing", async () => {
+    const { userId } = await createCustomer({ provinceCode: "HCM" });
+    await addCoupon("ADM-FREE", {
+      type: "fixed",
+      value: 300_000,
+      max_discount: null,
+    });
+    const placed = await deliveredOrder(userId, [[a.id, 1]], {
+      couponCode: "ADM-FREE",
+    });
+    // Only the delivery was paid.
+    const total = Number((await orderRow(placed.code)).total);
+    expect(total).toBeGreaterThan(0);
+    const code = await askReturn(userId, placed.code, 1);
+    await mustStep(code, "approved");
+    await mustStep(code, "received");
+    expect((await getAdminReturn(code))?.refund).toEqual({
+      proposed: 0,
+      limit: total,
+      before: 0,
+    });
+    await mustStep(code, "refunded", { amount: "0" });
+    // The delivery stays paid.
+    expect((await orderRow(placed.code)).payment_status).toBe("paid");
   });
 
   it("takes back only the points that are left", async () => {

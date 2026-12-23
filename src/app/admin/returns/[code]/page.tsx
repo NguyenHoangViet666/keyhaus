@@ -184,7 +184,7 @@ function ReturnSteps({ request }: { request: AdminReturnDTO }) {
       ReturnStatus,
       Pick<
         ActionDialogProps,
-        "trigger" | "title" | "description" | "fields" | "danger"
+        "trigger" | "title" | "description" | "fields" | "danger" | "hidden"
       >
     >
   > = {
@@ -225,26 +225,37 @@ function ReturnSteps({ request }: { request: AdminReturnDTO }) {
       description:
         "Số lượng trả được cộng lại vào tồn kho. Hàng hỏng thì trừ lại ở trang Kho.",
     },
-    refunded: {
-      trigger: "Hoàn tiền",
-      title: "Đã hoàn tiền cho khách?",
-      description:
-        "Chỉ bấm khi đã chuyển tiền xong. Điểm khách đã tích được thu hồi theo tỉ lệ tiền hoàn.",
-      fields: [
-        {
-          type: "number",
-          name: "amount",
-          label: "Số tiền hoàn (đồng)",
-          required: true,
-          defaultValue: String(refund.proposed),
-          hint: `Gợi ý theo giá khách đã trả cho phần hàng này. Tối đa ${formatVnd(refund.limit)}${
-            refund.before > 0
-              ? `, đơn đã được hoàn ${formatVnd(refund.before)} trước đó`
-              : ""
-          }.`,
-        },
-      ],
-    },
+    refunded:
+      refund.limit === 0
+        ? {
+            trigger: "Đóng yêu cầu",
+            title: "Đóng yêu cầu, không hoàn thêm tiền?",
+            description:
+              refund.before > 0
+                ? `Đơn này đã được hoàn đủ ${formatVnd(refund.before)} trước đó. Khách nhận email báo yêu cầu đã xử lý xong.`
+                : "Khách không trả tiền cho đơn này. Khách nhận email báo yêu cầu đã xử lý xong.",
+            hidden: { amount: 0 },
+          }
+        : {
+            trigger: "Hoàn tiền",
+            title: "Đã hoàn tiền cho khách?",
+            description:
+              "Chỉ bấm khi đã chuyển tiền xong. Điểm khách đã tích được thu hồi theo tỉ lệ tiền hoàn.",
+            fields: [
+              {
+                type: "number",
+                name: "amount",
+                label: "Số tiền hoàn (đồng)",
+                required: true,
+                defaultValue: String(refund.proposed),
+                hint: `Gợi ý theo giá khách đã trả cho phần hàng này. Tối đa ${formatVnd(refund.limit)}${
+                  refund.before > 0
+                    ? `, đơn đã được hoàn ${formatVnd(refund.before)} trước đó`
+                    : ""
+                }.`,
+              },
+            ],
+          },
   };
   return (
     <div className="flex flex-wrap gap-2">
@@ -257,7 +268,7 @@ function ReturnSteps({ request }: { request: AdminReturnDTO }) {
             variant={dialog.danger ? "ghost" : "primary"}
             size="md"
             action={moveReturnAction}
-            hidden={{ code: request.code, to }}
+            hidden={{ code: request.code, to, ...dialog.hidden }}
             submitLabel={dialog.trigger}
           />
         ) : null;

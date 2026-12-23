@@ -16,7 +16,7 @@ import {
   type ReturnReason,
   type ReturnStatus,
 } from "@/lib/domain/enums";
-import { refundLimit, returnedValue } from "@/lib/domain/returns";
+import { proposedRefund, refundLimit } from "@/lib/domain/returns";
 import {
   choiceParam,
   textParam,
@@ -178,10 +178,6 @@ export async function getAdminReturn(
           .from(users)
           .where(eq(users.id, request.resolvedBy)),
   ]);
-  const limit = refundLimit(order, before);
-  const paidForGoods =
-    order.subtotal - order.discountTotal - order.pointsDiscount;
-
   return {
     code: request.code,
     status: request.status,
@@ -204,11 +200,8 @@ export async function getAdminReturn(
     },
     items,
     refund: {
-      proposed: Math.min(
-        limit,
-        returnedValue({ subtotal: order.subtotal, paidForGoods }, items),
-      ),
-      limit,
+      proposed: proposedRefund(order, items, before),
+      limit: refundLimit(order, before),
       before,
     },
   };

@@ -17,8 +17,9 @@ function progress({ status, refundAmount }: ReturnDTO): string | null {
     case "received":
       return "Shop đã nhận lại hàng và đang hoàn tiền cho bạn.";
     case "refunded":
-      return refundAmount === null
-        ? "Shop đã hoàn tiền."
+      if (refundAmount === null) return "Shop đã hoàn tiền.";
+      return refundAmount === 0
+        ? "Shop đã nhận lại hàng. Không còn khoản nào phải hoàn."
         : `Shop đã hoàn ${formatVnd(refundAmount)}.`;
     case "rejected":
       return null;

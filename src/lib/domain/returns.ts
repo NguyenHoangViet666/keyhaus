@@ -168,7 +168,7 @@ export const refundLimit = (
 
 /**
  * What the customer paid for the returned goods: their share of the order
- * after coupon and points, without shipping. A proposal for the refund form.
+ * after coupon and points, without shipping.
  */
 export function returnedValue(
   order: { subtotal: number; paidForGoods: number },
@@ -181,3 +181,31 @@ export function returnedValue(
   );
   return Math.floor((goods * order.paidForGoods) / order.subtotal);
 }
+
+/**
+ * The refund the form proposes: what the goods cost the customer, as far as
+ * the order still has money to give back. 0 when an earlier request took all
+ * of it, or a coupon had paid for the goods; only then may a request be
+ * closed without a refund, otherwise it would stay open for ever.
+ */
+export const proposedRefund = (
+  order: {
+    subtotal: number;
+    discountTotal: number;
+    pointsDiscount: number;
+    total: number;
+  },
+  lines: ReadonlyArray<{ unitPrice: number; quantity: number }>,
+  refundedBefore: number,
+): number =>
+  Math.min(
+    refundLimit(order, refundedBefore),
+    returnedValue(
+      {
+        subtotal: order.subtotal,
+        paidForGoods:
+          order.subtotal - order.discountTotal - order.pointsDiscount,
+      },
+      lines,
+    ),
+  );

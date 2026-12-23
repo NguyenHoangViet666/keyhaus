@@ -51,6 +51,7 @@ describe("transitionRequires", () => {
   it("shipping needs a tracking code, a late cancellation a reason", () => {
     expect(transitionRequires("confirmed", "shipping")).toBe("tracking_code");
     expect(transitionRequires("confirmed", "cancelled")).toBe("reason");
+    expect(transitionRequires("shipping", "cancelled")).toBe("reason");
     expect(transitionRequires("pending", "cancelled")).toBeNull();
     expect(transitionRequires("shipping", "delivered")).toBeNull();
   });

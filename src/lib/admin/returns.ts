@@ -20,6 +20,7 @@ import { sumUnits } from "@/lib/domain/orders";
 import { formatPoints, pointsChangeOnRefund } from "@/lib/domain/points";
 import {
   canMoveReturn,
+  proposedRefund,
   refundLimit,
   RETURN_REASON_LABELS,
   RETURN_STATUS_LABELS,
@@ -29,6 +30,7 @@ import { getEnv } from "@/lib/env";
 import { changeStock } from "@/lib/inventory/movements";
 import {
   returnApprovedEmail,
+  returnClosedEmail,
   returnReceivedEmail,
   returnRefundedEmail,
   returnRejectedEmail,
@@ -107,6 +109,7 @@ export function moveReturn(
         variantId: orderItems.variantId,
         productName: orderItems.productName,
         variantName: orderItems.variantName,
+        unitPrice: orderItems.unitPrice,
         quantity: returnItems.quantity,
       })
       .from(returnItems)
@@ -168,6 +171,12 @@ export function moveReturn(
               : `Tối đa ${formatVnd(limit)}, bằng số tiền của cả đơn`,
           );
         }
+        if (move.amount === 0 && proposedRefund(order, items, before) > 0) {
+          throw fieldRefusal(
+            "amount",
+            "Yêu cầu này còn tiền phải hoàn, nhập từ 1₫ trở lên",
+          );
+        }
         const [earned] = await tx
           .select({
             points: sql`COALESCE(SUM(${pointLedger.delta}), 0)`.mapWith(Number),
@@ -214,7 +223,9 @@ export function moveReturn(
           .set({
             // Partly refunded orders stay "paid".
             paymentStatus:
-              move.amount === limit ? "refunded" : order.paymentStatus,
+              move.amount > 0 && move.amount === limit
+                ? "refunded"
+                : order.paymentStatus,
             updatedAt: now,
           })
           .where(eq(orders.id, order.id));
@@ -222,16 +233,23 @@ export function moveReturn(
           orderId: order.id,
           fromStatus: order.status,
           toStatus: order.status,
-          note: `Shop đã hoàn ${formatVnd(move.amount)} cho yêu cầu đổi trả ${request.code}`,
+          note:
+            move.amount > 0
+              ? `Shop đã hoàn ${formatVnd(move.amount)} cho yêu cầu đổi trả ${request.code}`
+              : `Shop đã nhận hàng trả ${request.code}, không còn khoản nào phải hoàn`,
           actorId: actor.id,
           createdAt: now,
         });
         changes.refundAmount = move.amount;
         mail = (data) =>
-          returnRefundedEmail(data, {
-            amount: move.amount,
-            pointsTaken: Math.abs(points?.delta ?? 0),
-          });
+          move.amount > 0
+            ? returnRefundedEmail(data, {
+                amount: move.amount,
+                pointsTaken: Math.abs(points?.delta ?? 0),
+              })
+            : returnClosedEmail(data, {
+                refunded: limit === 0 && before > 0 ? before : null,
+              });
         break;
       }
     }

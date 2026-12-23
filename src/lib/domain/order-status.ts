@@ -60,7 +60,10 @@ export function transitionRequires(
   to: OrderStatus,
 ): "tracking_code" | "reason" | null {
   if (from === "confirmed" && to === "shipping") return "tracking_code";
-  if (from === "confirmed" && to === "cancelled") return "reason";
+  // The customer has been told the order is coming, so they are told why not.
+  if ((from === "confirmed" || from === "shipping") && to === "cancelled") {
+    return "reason";
+  }
   return null;
 }
 

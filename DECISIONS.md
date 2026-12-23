@@ -290,7 +290,7 @@
 
 ## 2026-12-23: Phase 8, đơn và đổi trả
 - Hủy đơn từ bước đã xác nhận trở đi bắt buộc có lý do. Mã vận đơn bắt buộc khi giao, sửa được khi đang giao.
-- Số tiền hoàn của đổi trả từ 1₫ tới tổng đơn trừ các lần hoàn trước; form gợi ý phần tiền của hàng trả sau giảm giá. Chỉ khi hoàn đủ cả đơn thì `payment_status` của đơn mới thành `refunded`.
+- Số tiền hoàn của đổi trả từ 1₫ tới tổng đơn trừ các lần hoàn trước; form gợi ý phần tiền của hàng trả sau giảm giá. Sau soát cuối (N1): khi không còn khoản nào phải hoàn (lần trước đã hoàn đủ đơn, hoặc mã và điểm đã trả hết phần hàng này) thì nhận 0₫ để đóng yêu cầu, thư và diễn biến đơn nói rõ là không có khoản hoàn. Còn tiền phải hoàn thì 0₫ vẫn bị từ chối. Chỉ khi hoàn đủ cả đơn thì `payment_status` của đơn mới thành `refunded`.
 - `admin_note` có hai nghĩa: hướng dẫn gửi hàng khi duyệt, lý do khi từ chối. Bổ sung cho Phase 7: hướng dẫn gửi hàng giờ hiện ở trang đổi trả của khách khi yêu cầu đang `approved`, vì chỉ gửi qua email thì mất thư là khách không biết gửi đi đâu.
 
 ## 2026-12-23: Phase 8, sản phẩm và ảnh
