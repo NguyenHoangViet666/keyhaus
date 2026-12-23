@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useId, useRef } from "react";
 
+import { BEST_SELLERS } from "@/components/shop/nav-data";
 import { Alert } from "@/components/ui/alert";
 import { AmountRow, TotalRow } from "@/components/ui/amount-row";
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -15,7 +16,6 @@ import { formatPoints } from "@/lib/domain/points";
 import { CartLine } from "./cart-line";
 import { useCart } from "./cart-provider";
 import { CouponForm } from "./coupon-form";
-import { BEST_SELLERS } from "./mini-cart";
 
 /** `/cart` below its heading: lines on the left, totals on the right. */
 export function CartPageView({ cart }: { cart: CartView }) {

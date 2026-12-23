@@ -179,12 +179,12 @@ export function SearchForm({
           maxLength={60}
           autoComplete="off"
           enterKeyHint="search"
-          className="h-10 w-full min-w-0 flex-1 rounded-l-xs border border-r-0 border-rule-strong bg-paper px-3 text-sm text-ink transition-colors duration-150 placeholder:text-ink-2 hover:border-ink focus-visible:border-ink focus-visible:outline-offset-0"
+          className="h-10 w-full min-w-0 flex-1 rounded-l-xs border border-r-0 border-rule-strong bg-paper px-3 text-sm text-ink transition-colors duration-150 placeholder:text-ink-2 hover:border-ink focus-visible:border-ink focus-visible:outline-offset-0 pointer-coarse:h-11 pointer-coarse:text-base"
         />
         <button
           type="submit"
           aria-label="Tìm"
-          className="inline-flex h-10 w-11 shrink-0 items-center justify-center rounded-r-xs border border-ink bg-ink text-paper transition-colors duration-150 hover:border-signal hover:bg-signal hover:text-signal-ink"
+          className="inline-flex h-10 w-11 shrink-0 items-center justify-center rounded-r-xs border border-ink bg-ink text-paper transition-colors duration-150 hover:border-signal hover:bg-signal hover:text-signal-ink pointer-coarse:h-11"
         >
           <Search aria-hidden className="size-4" />
         </button>

@@ -31,7 +31,7 @@ export default function ForgotPasswordPage() {
           Nhớ ra rồi?{" "}
           <Link
             href="/login"
-            className="font-medium text-ink underline underline-offset-4 hover:no-underline"
+            className="inline-flex min-h-6 items-center font-medium text-ink underline underline-offset-4 hover:no-underline pointer-coarse:min-h-10"
           >
             Quay lại đăng nhập
           </Link>

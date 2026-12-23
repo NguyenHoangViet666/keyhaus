@@ -453,7 +453,7 @@ function OptionPicker({
             <label
               key={item.value}
               className={cn(
-                "relative inline-flex min-h-10 cursor-pointer items-center rounded-xs border px-3 text-sm transition-colors duration-150",
+                "relative inline-flex min-h-10 cursor-pointer items-center rounded-xs border px-3 text-sm transition-colors duration-150 pointer-coarse:min-h-11",
                 "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink",
                 item.selected
                   ? "border-ink bg-ink text-paper"

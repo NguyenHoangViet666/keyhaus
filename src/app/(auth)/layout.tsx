@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Logo } from "@/components/shop/logo";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { SkipLink } from "@/components/ui/skip-link";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -15,12 +16,7 @@ export const metadata: Metadata = {
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <>
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-xs focus:bg-signal focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-signal-ink"
-      >
-        Bỏ qua, tới nội dung chính
-      </a>
+      <SkipLink />
       <header className="border-b border-ink bg-paper">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 lg:px-6">
           <Logo />
@@ -28,7 +24,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
             <ThemeToggle />
             <Link
               href="/"
-              className="rounded-xs px-2 py-2 text-sm font-medium text-ink underline-offset-4 hover:underline"
+              className="inline-flex min-h-6 items-center rounded-xs px-2 py-2 text-sm font-medium text-ink underline-offset-4 hover:underline pointer-coarse:min-h-10"
             >
               Về cửa hàng
             </Link>

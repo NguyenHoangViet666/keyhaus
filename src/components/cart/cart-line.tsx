@@ -35,6 +35,8 @@ export function CartLine({
   const { variantId, problem } = line;
   const [quantity, setShown] = useOptimistic(line.quantity);
   const [removing, setRemoving] = useOptimistic(false);
+  // Under "Giỏ hàng": the h1 of the page, or the h2 of the mini cart.
+  const Name = size === "md" ? "h2" : "h3";
   const name = `${line.productName}, ${line.variantName}`;
 
   const setQuantity = (next: number, onDone?: () => void) =>
@@ -86,7 +88,7 @@ export function CartLine({
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-0.5">
-            <h3
+            <Name
               className={cn(
                 "text-sm leading-5 font-semibold",
                 size === "md" && "sm:text-base sm:leading-6",
@@ -102,7 +104,7 @@ export function CartLine({
               ) : (
                 line.productName
               )}
-            </h3>
+            </Name>
             <p className="text-sm leading-5 text-ink-2">{line.variantName}</p>
           </div>
           <Button

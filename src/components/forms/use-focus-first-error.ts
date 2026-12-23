@@ -15,8 +15,9 @@ export function useFocusFirstError(
     const form = formRef.current;
     if (!form || !state || (state as { ok?: boolean }).ok !== false) return;
     const target =
-      form.querySelector<HTMLElement>("[aria-invalid='true']") ??
-      form.querySelector<HTMLElement>("[role='alert']");
+      form.querySelector<HTMLElement>(
+        "[aria-invalid='true'], fieldset[data-invalid] input:enabled",
+      ) ?? form.querySelector<HTMLElement>("[role='alert']");
     target?.focus();
   }, [formRef, state]);
 }

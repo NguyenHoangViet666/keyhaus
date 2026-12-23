@@ -21,11 +21,12 @@ const variants: Record<ButtonVariant, string> = {
     "border-danger bg-danger text-danger-ink not-disabled:not-aria-disabled:hover:border-ink not-disabled:not-aria-disabled:hover:bg-ink not-disabled:not-aria-disabled:hover:text-paper",
 };
 
+// Fingers get taller targets than a mouse.
 const sizes: Record<ButtonSize, string> = {
-  sm: "h-8 px-3 text-sm",
-  md: "h-10 px-4 text-sm",
+  sm: "h-8 px-3 text-sm pointer-coarse:h-10",
+  md: "h-10 px-4 text-sm pointer-coarse:h-11",
   lg: "h-12 px-6 text-base",
-  icon: "size-10 p-0",
+  icon: "size-10 p-0 pointer-coarse:size-11",
 };
 
 export type ButtonStyleOptions = {

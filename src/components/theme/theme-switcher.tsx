@@ -34,7 +34,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
         {OPTIONS.map(({ value, label, icon: Icon }) => (
           <label
             key={value}
-            className="relative inline-flex h-8 cursor-pointer items-center gap-1.5 border-r border-rule px-2.5 text-xs whitespace-nowrap text-ink-2 last:border-r-0 has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+            className="relative inline-flex h-8 cursor-pointer items-center gap-1.5 border-r border-rule px-2.5 text-xs whitespace-nowrap text-ink-2 last:border-r-0 has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink pointer-coarse:h-10"
           >
             <input
               type="radio"

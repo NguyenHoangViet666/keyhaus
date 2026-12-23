@@ -22,7 +22,7 @@ export function PointChanges({ changes }: { changes: PointChangeDTO[] }) {
             {change.orderCode ? (
               <Link
                 href={`/account/orders/${change.orderCode}`}
-                className="self-start font-mono tabular underline underline-offset-4"
+                className="inline-flex min-h-6 items-center self-start font-mono tabular underline underline-offset-4"
               >
                 <span className="sr-only">Đơn </span>
                 {change.orderCode}

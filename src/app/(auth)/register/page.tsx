@@ -60,7 +60,7 @@ async function RegisterPanel({
         Đã có tài khoản?{" "}
         <Link
           href={loginHref}
-          className="font-medium text-ink underline underline-offset-4 hover:no-underline"
+          className="inline-flex min-h-6 items-center font-medium text-ink underline underline-offset-4 hover:no-underline pointer-coarse:min-h-10"
         >
           Đăng nhập
         </Link>

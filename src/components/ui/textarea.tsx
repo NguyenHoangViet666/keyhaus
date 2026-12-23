@@ -31,7 +31,7 @@ export function Textarea({
       rows={rows}
       className={cn(
         controlBase,
-        "min-h-20 resize-y px-3 py-2 text-sm leading-6",
+        "min-h-20 resize-y px-3 py-2 text-sm leading-6 pointer-coarse:text-base",
         className,
       )}
       {...props}

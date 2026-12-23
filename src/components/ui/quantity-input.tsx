@@ -55,9 +55,10 @@ export function QuantityInput({
     setDraft(event.target.value.replace(/[^\d]/g, "").slice(0, 4));
   };
 
-  const box = size === "sm" ? "h-8" : "h-10";
+  const box =
+    size === "sm" ? "h-8 pointer-coarse:h-10" : "h-10 pointer-coarse:h-11";
   const button = cn(
-    "inline-flex w-9 shrink-0 items-center justify-center text-ink transition-colors duration-150 not-disabled:hover:bg-paper-2 focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:text-ink-2 disabled:opacity-50",
+    "inline-flex w-9 shrink-0 items-center justify-center text-ink transition-colors duration-150 not-disabled:hover:bg-paper-2 focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:text-ink-2 disabled:opacity-50 pointer-coarse:w-11",
   );
 
   return (
@@ -105,7 +106,7 @@ export function QuantityInput({
           }
         }}
         disabled={disabled}
-        className="w-11 min-w-0 bg-transparent text-center font-mono text-sm text-ink tabular focus-visible:-outline-offset-2 disabled:cursor-not-allowed"
+        className="w-11 min-w-0 bg-transparent text-center font-mono text-sm text-ink tabular focus-visible:-outline-offset-2 disabled:cursor-not-allowed pointer-coarse:text-base"
       />
       <button
         type="button"

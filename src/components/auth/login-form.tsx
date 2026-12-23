@@ -56,7 +56,7 @@ export function LoginForm({ next }: { next: string }) {
       <div className="-mt-2 flex justify-end">
         <Link
           href="/forgot-password"
-          className="text-sm font-medium text-ink underline underline-offset-4 hover:no-underline"
+          className="inline-flex min-h-6 items-center text-sm font-medium text-ink underline underline-offset-4 hover:no-underline pointer-coarse:min-h-10"
         >
           Quên mật khẩu?
         </Link>

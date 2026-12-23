@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Suspense, use, useRef } from "react";
 
+import { BEST_SELLERS } from "@/components/shop/nav-data";
 import { buttonClasses } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,7 +14,6 @@ import { CartLine } from "./cart-line";
 import { useCart } from "./cart-provider";
 
 /** Best-selling keyboards: where an empty cart sends people (PLAN Phase 9). */
-export const BEST_SELLERS = "/c/ban-phim?sort=best_selling";
 
 /** Drawer with the cart, opened from the header and after "Thêm vào giỏ". */
 export function MiniCart({

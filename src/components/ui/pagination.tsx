@@ -24,7 +24,7 @@ export type PaginationProps = {
 };
 
 const cell =
-  "inline-flex h-10 min-w-10 items-center justify-center gap-1 border-r border-rule px-3 font-mono text-sm tabular last:border-r-0";
+  "inline-flex h-10 min-w-10 pointer-coarse:h-11 items-center justify-center gap-1 border-r border-rule px-3 font-mono text-sm tabular last:border-r-0";
 
 /**
  * Server-side pagination as plain links (state on the URL, PLAN 8).

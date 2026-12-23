@@ -59,7 +59,7 @@ export function Dialog({
     >
       {open ? (
         <div className="flex max-h-[calc(100dvh-4rem)] flex-col">
-          <header className="flex items-start justify-between gap-4 border-b border-rule px-5 py-4">
+          <div className="flex items-start justify-between gap-4 border-b border-rule px-5 py-4">
             <div className="flex flex-col gap-1">
               <h2 id={titleId} className="text-lg leading-6">
                 {title}
@@ -78,22 +78,22 @@ export function Dialog({
                 className={buttonClasses({
                   variant: "ghost",
                   size: "icon",
-                  className: "-mt-1 -mr-2 size-9",
+                  className: "-mt-1 -mr-2 size-9 pointer-coarse:-mt-2",
                 })}
               >
                 <X aria-hidden />
               </button>
             ) : null}
-          </header>
+          </div>
           {children ? (
             <div className="overflow-y-auto px-5 py-4 text-sm leading-6">
               {children}
             </div>
           ) : null}
           {footer ? (
-            <footer className="flex flex-col-reverse gap-2 border-t border-rule px-5 py-4 sm:flex-row sm:justify-end">
+            <div className="flex flex-col-reverse gap-2 border-t border-rule px-5 py-4 sm:flex-row sm:justify-end">
               {footer}
-            </footer>
+            </div>
           ) : null}
         </div>
       ) : null}

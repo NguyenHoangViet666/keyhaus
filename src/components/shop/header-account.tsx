@@ -8,7 +8,7 @@ import { getCurrentUser } from "@/lib/auth/dal";
 const accountButton = buttonClasses({
   variant: "ghost",
   size: "md",
-  className: "w-10 px-0 lg:w-auto lg:px-3",
+  className: "w-10 px-0 pointer-coarse:max-lg:w-11 lg:w-auto lg:px-3",
 });
 
 /**
@@ -58,12 +58,12 @@ export async function HeaderAccount() {
       aria-label={`Tài khoản của ${user.fullName}`}
       className={accountButton}
     >
+      {/* A drawing, not text: the name next to it is what people can say. */}
       <span
         aria-hidden
-        className="inline-flex size-6 items-center justify-center rounded-xs border border-ink bg-ink font-mono text-[11px] font-semibold text-paper uppercase"
-      >
-        {name.charAt(0)}
-      </span>
+        data-initial={name.charAt(0)}
+        className="inline-flex size-6 items-center justify-center rounded-xs border border-ink bg-ink font-mono text-[11px] font-semibold text-paper uppercase before:content-[attr(data-initial)]"
+      />
       <span aria-hidden className="hidden max-w-[9rem] truncate lg:inline">
         {name}
       </span>

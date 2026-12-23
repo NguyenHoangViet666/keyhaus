@@ -171,6 +171,7 @@ export function Fieldset({
       aria-describedby={
         [hintId, errorId].filter(Boolean).join(" ") || undefined
       }
+      data-invalid={errorText ? "" : undefined}
       className={cn("flex min-w-0 flex-col gap-2", className)}
       {...props}
     >

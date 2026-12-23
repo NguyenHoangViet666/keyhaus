@@ -9,6 +9,8 @@ export type EmptyStateProps = {
   action?: ReactNode;
   /** Short mono label above the title, e.g. "Giỏ hàng · 0 sản phẩm". */
   eyebrow?: ReactNode;
+  /** Level of the title in the outline of the page. */
+  headingLevel?: "h1" | "h2" | "h3";
   className?: string;
 };
 
@@ -17,6 +19,7 @@ export function EmptyState({
   description,
   action,
   eyebrow,
+  headingLevel: Title = "h2",
   className,
 }: EmptyStateProps) {
   return (
@@ -27,7 +30,7 @@ export function EmptyState({
       )}
     >
       {eyebrow ? <p className="eyebrow text-ink-2">{eyebrow}</p> : null}
-      <h2 className="max-w-md text-xl leading-7">{title}</h2>
+      <Title className="max-w-md text-xl leading-7">{title}</Title>
       {description ? (
         <p className="max-w-md text-sm leading-6 text-ink-2">{description}</p>
       ) : null}

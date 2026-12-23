@@ -2,6 +2,7 @@ import { CartProvider } from "@/components/cart/cart-provider";
 import { CompareBar } from "@/components/catalog/compare-bar";
 import { SiteFooter } from "@/components/shop/site-footer";
 import { SiteHeader } from "@/components/shop/site-header";
+import { SkipLink } from "@/components/ui/skip-link";
 import { getCart } from "@/lib/data/cart";
 
 export default function ShopLayout({ children }: LayoutProps<"/">) {
@@ -9,17 +10,14 @@ export default function ShopLayout({ children }: LayoutProps<"/">) {
   const cart = getCart();
   return (
     <CartProvider cart={cart}>
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-xs focus:bg-signal focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-signal-ink"
-      >
-        Bỏ qua, tới nội dung chính
-      </a>
+      <SkipLink />
       <SiteHeader />
       <main
         id="main"
         tabIndex={-1}
-        className="flex flex-1 flex-col focus:outline-none"
+        // At least a screen high: the footer starts below the fold, so it does
+        // not jump when a skeleton gives way to longer or shorter content.
+        className="flex min-h-[calc(100dvh-8rem)] flex-1 flex-col focus:outline-none print:min-h-0"
       >
         {children}
       </main>

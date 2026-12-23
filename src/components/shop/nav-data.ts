@@ -15,6 +15,9 @@ export function shortCategoryName(name: string, parentName: string): string {
   return name.startsWith(prefix) ? name.slice(prefix.length) : name;
 }
 
+/** Where an empty cart or an account without orders points to. */
+export const BEST_SELLERS = "/c/ban-phim?sort=best_selling";
+
 export const ACCOUNT_LINKS = [
   { href: "/account", label: "Tài khoản" },
   { href: "/account/orders", label: "Đơn hàng" },

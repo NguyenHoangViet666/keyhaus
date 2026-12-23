@@ -95,7 +95,7 @@ export function ListingView({
                   <Link
                     href={catalogHref(pathname, chip.without)}
                     scroll={false}
-                    className="inline-flex min-h-8 items-center gap-1.5 rounded-xs border border-ink px-2.5 text-xs transition-colors duration-150 hover:bg-ink hover:text-paper"
+                    className="inline-flex min-h-8 items-center gap-1.5 rounded-xs border border-ink px-2.5 text-xs transition-colors duration-150 hover:bg-ink hover:text-paper pointer-coarse:min-h-10"
                   >
                     <span className="sr-only">Bỏ lọc </span>
                     {chip.label}
@@ -108,7 +108,7 @@ export function ListingView({
                   <Link
                     href={catalogHref(pathname, clearFilters(query))}
                     scroll={false}
-                    className="inline-flex min-h-8 items-center px-2 text-xs underline underline-offset-4"
+                    className="inline-flex min-h-8 items-center px-2 text-xs underline underline-offset-4 pointer-coarse:min-h-10"
                   >
                     Xóa hết
                   </Link>

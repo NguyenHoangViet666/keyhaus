@@ -219,7 +219,7 @@ export function FilterPanel() {
           onChange={() =>
             apply(withFilters(query, { inStock: !query.inStock }))
           }
-          className="flex w-full py-1"
+          className="flex w-full py-1 pointer-coarse:py-2.5"
           label={<OptionLabel label="Còn hàng" count={facets.inStockCount} />}
         />
       </Group>
@@ -313,7 +313,7 @@ function CheckboxGroup({
             // Nothing would be left: say so instead of leading to an empty page.
             disabled={item.count === 0 && !checked}
             onChange={() => onToggle(item.value)}
-            className="flex w-full py-1"
+            className="flex w-full py-1 pointer-coarse:py-2.5"
             label={<OptionLabel label={item.label} count={item.count} />}
           />
         );
@@ -346,7 +346,7 @@ function PriceFilter() {
                 )
               }
               className={cn(
-                "min-h-8 rounded-xs border px-2.5 text-xs transition-colors duration-150",
+                "min-h-8 rounded-xs border px-2.5 text-xs transition-colors duration-150 pointer-coarse:min-h-10",
                 active
                   ? "border-ink bg-ink text-paper"
                   : "border-rule-strong hover:border-ink",

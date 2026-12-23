@@ -230,7 +230,7 @@ function Heading({ product }: { product: ProductDetailDTO }) {
     <div className="flex flex-col gap-3">
       <Link
         href={brandHref(product.brand.slug)}
-        className="self-start eyebrow text-ink-2 underline-offset-4 hover:text-ink hover:underline"
+        className="inline-flex min-h-6 items-center self-start eyebrow text-ink-2 underline-offset-4 hover:text-ink hover:underline pointer-coarse:min-h-10"
       >
         {product.brand.name}
       </Link>

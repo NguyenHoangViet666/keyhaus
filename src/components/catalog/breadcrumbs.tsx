@@ -10,7 +10,10 @@ export function Breadcrumbs({ items }: { items: ReadonlyArray<Crumb> }) {
     <nav aria-label="Đường dẫn">
       <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-ink-2">
         <li>
-          <Link href="/" className="hover:text-ink hover:underline">
+          <Link
+            href="/"
+            className="inline-flex min-h-6 items-center hover:text-ink hover:underline pointer-coarse:min-h-10"
+          >
             Trang chủ
           </Link>
         </li>
@@ -23,7 +26,7 @@ export function Breadcrumbs({ items }: { items: ReadonlyArray<Crumb> }) {
               {item.href ? (
                 <Link
                   href={item.href}
-                  className="hover:text-ink hover:underline"
+                  className="inline-flex min-h-6 items-center hover:text-ink hover:underline pointer-coarse:min-h-10"
                 >
                   {item.label}
                 </Link>

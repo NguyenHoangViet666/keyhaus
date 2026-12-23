@@ -50,7 +50,7 @@ export function Drawer({
     >
       {open ? (
         <div className="flex h-full flex-col">
-          <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-rule pr-2 pl-5">
+          <div className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-rule pr-2 pl-5">
             <h2 id={titleId} className="text-base leading-6">
               {title}
             </h2>
@@ -62,12 +62,12 @@ export function Drawer({
             >
               <X aria-hidden />
             </button>
-          </header>
+          </div>
           <div className="flex-1 overflow-y-auto">{children}</div>
           {footer ? (
-            <footer className="shrink-0 border-t border-rule px-5 py-4">
+            <div className="shrink-0 border-t border-rule px-5 py-4">
               {footer}
-            </footer>
+            </div>
           ) : null}
         </div>
       ) : null}

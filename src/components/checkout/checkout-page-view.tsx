@@ -172,7 +172,7 @@ export function CheckoutPageView({
           </h2>
           <Link
             href="/cart"
-            className="text-sm underline underline-offset-4 hover:text-signal-text"
+            className="inline-flex min-h-6 items-center text-sm underline underline-offset-4 hover:text-signal-text pointer-coarse:min-h-10"
           >
             Sửa giỏ hàng
           </Link>

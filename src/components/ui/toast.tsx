@@ -175,7 +175,7 @@ function ToastCard({
         type="button"
         onClick={() => onDismiss(item.id)}
         aria-label="Đóng thông báo"
-        className="-my-1 inline-flex size-8 shrink-0 items-center justify-center rounded-xs text-paper hover:bg-paper/15 focus-visible:outline-paper"
+        className="-my-1 inline-flex size-8 shrink-0 items-center justify-center rounded-xs text-paper hover:bg-paper/15 focus-visible:outline-paper pointer-coarse:size-10"
       >
         <X aria-hidden className="size-4" />
       </button>

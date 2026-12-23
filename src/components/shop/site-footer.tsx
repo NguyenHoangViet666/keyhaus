@@ -29,12 +29,12 @@ export async function SiteFooter() {
 
         <nav aria-label="Danh mục (chân trang)">
           <h2 className="mb-3 eyebrow text-ink-2">Cửa hàng</h2>
-          <ul className="flex flex-col gap-2 text-sm">
+          <ul className="flex flex-col text-sm">
             {categories.map((category) => (
               <li key={category.slug}>
                 <Link
                   href={categoryHref(category.slug)}
-                  className="text-ink underline-offset-4 hover:underline"
+                  className="inline-flex min-h-7 items-center text-ink underline-offset-4 hover:underline pointer-coarse:min-h-10"
                 >
                   {category.name}
                 </Link>
@@ -45,12 +45,12 @@ export async function SiteFooter() {
 
         <nav aria-label="Tài khoản (chân trang)">
           <h2 className="mb-3 eyebrow text-ink-2">Tài khoản</h2>
-          <ul className="flex flex-col gap-2 text-sm">
+          <ul className="flex flex-col text-sm">
             {ACCOUNT_LINKS.map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  className="text-ink underline-offset-4 hover:underline"
+                  className="inline-flex min-h-7 items-center text-ink underline-offset-4 hover:underline pointer-coarse:min-h-10"
                 >
                   {link.label}
                 </Link>

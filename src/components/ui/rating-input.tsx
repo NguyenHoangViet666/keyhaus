@@ -41,6 +41,7 @@ export function RatingInput({
   return (
     <fieldset
       aria-describedby={errorId}
+      data-invalid={errorText ? "" : undefined}
       className={cn("flex flex-col gap-1.5", className)}
     >
       <legend className="mb-1 text-sm leading-5 font-medium">{legend}</legend>

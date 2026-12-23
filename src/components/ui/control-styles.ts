@@ -4,8 +4,12 @@ export const controlBase =
 
 export type ControlSize = "sm" | "md" | "lg";
 
+/**
+ * On touch screens the text is 16px: iOS zooms the page in when a field with
+ * smaller text gets the focus.
+ */
 export const controlSizes: Record<ControlSize, string> = {
-  sm: "h-8 px-2.5 text-sm",
-  md: "h-10 px-3 text-sm",
+  sm: "h-8 px-2.5 text-sm pointer-coarse:h-10 pointer-coarse:text-base",
+  md: "h-10 px-3 text-sm pointer-coarse:h-11 pointer-coarse:text-base",
   lg: "h-12 px-4 text-base",
 };
