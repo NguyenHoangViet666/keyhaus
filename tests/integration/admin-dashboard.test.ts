@@ -6,6 +6,7 @@ import {
   listOrders,
   readOrderFilters,
 } from "@/lib/data/admin/orders";
+import { listReturns, readReturnFilters } from "@/lib/data/admin/returns";
 import { closeDb, db } from "@/lib/db/client";
 import { orders } from "@/lib/db/schema";
 import { countsAsRevenue, revenueStart } from "@/lib/domain/revenue";
@@ -54,6 +55,37 @@ describe("dashboard over the seeded shop", () => {
     expect(topProducts).toHaveLength(10);
     const units = topProducts.map((product) => product.units);
     expect(units).toEqual(units.toSorted((a, b) => b - a));
+  });
+
+  it("lists every order and return with the units it really has", async () => {
+    const unitsOf = (sql: string) =>
+      query<{ code: string; units: number }>(sql).then((rows) =>
+        rows.map((row) => [row.code, Number(row.units)]),
+      );
+    const listed: Array<[string, number]> = [];
+    for (let page = 1; page <= 3; page += 1) {
+      const { items } = await listOrders(readOrderFilters({}), page);
+      listed.push(
+        ...items.map((row): [string, number] => [row.code, row.units]),
+      );
+    }
+    expect(listed).toHaveLength(60);
+    expect(listed).toEqual(
+      await unitsOf(
+        `SELECT o.code, SUM(i.quantity) AS units FROM orders o
+          JOIN order_items i ON i.order_id = o.id
+          GROUP BY o.id ORDER BY o.placed_at DESC, o.id DESC`,
+      ),
+    );
+    const returned = await listReturns(readReturnFilters({}), 1);
+    expect(returned.items.length).toBeGreaterThan(0);
+    expect(returned.items.map((row) => [row.code, row.units])).toEqual(
+      await unitsOf(
+        `SELECT r.code, SUM(i.quantity) AS units FROM return_requests r
+          JOIN return_items i ON i.return_request_id = r.id
+          GROUP BY r.id ORDER BY r.created_at DESC, r.id DESC LIMIT 20`,
+      ),
+    );
   });
 
   it("counts what waits, and the lists behind the numbers agree", async () => {

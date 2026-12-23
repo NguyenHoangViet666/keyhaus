@@ -372,6 +372,9 @@ describe("money that has to go back", () => {
       readOrderFilters({ payment: "refund_due", q: code }),
       1,
     );
+    // The list without the filter marks the same orders.
+    const all = await listOrders(readOrderFilters({ q: code }), 1);
+    expect(all.items.map((row) => row.refundDue)).toEqual([items.length === 1]);
     return items.length === 1;
   };
 

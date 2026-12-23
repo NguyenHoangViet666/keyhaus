@@ -13,6 +13,7 @@ import {
   resetBrowsers,
   switchBrowser,
 } from "./helpers/next-request";
+import { resetShop } from "./helpers/shop";
 import { query, scalar } from "./helpers/test-db";
 
 vi.mock(
@@ -143,6 +144,7 @@ async function expectAccess(
 }
 
 beforeAll(async () => {
+  await resetShop();
   resetBrowsers();
   for (const email of Object.values(ACCOUNTS)) await signInAs(email);
 });

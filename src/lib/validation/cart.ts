@@ -39,7 +39,11 @@ export const couponCodeSchema = z
       .string()
       .min(1, "Nhập mã giảm giá")
       .max(40, UNKNOWN_CODE)
-      .regex(COUPON_CODE_PATTERN, UNKNOWN_CODE),
+      // An empty field already has its message.
+      .refine(
+        (code) => code === "" || COUPON_CODE_PATTERN.test(code),
+        UNKNOWN_CODE,
+      ),
   );
 
 export const couponFormSchema = z.object({ code: couponCodeSchema });

@@ -11,6 +11,7 @@ import {
   lt,
   or,
   sql,
+  sum,
   type SQL,
 } from "drizzle-orm";
 
@@ -140,6 +141,7 @@ export function listOrders(
     async ({ limit, offset }) => {
       const rows = await db
         .select({
+          id: orders.id,
           code: orders.code,
           customer: orders.shipName,
           phone: orders.shipPhone,
@@ -147,10 +149,6 @@ export function listOrders(
           paymentMethod: orders.paymentMethod,
           paymentStatus: orders.paymentStatus,
           refundDue: sql`${hasRefundDue()}`.mapWith(Boolean),
-          units: sql`(
-            SELECT COALESCE(SUM(${orderItems.quantity}), 0) FROM ${orderItems}
-            WHERE ${orderItems.orderId} = ${orders.id}
-          )`.mapWith(Number),
           total: orders.total,
           placedAt: orders.placedAt,
         })
@@ -159,7 +157,27 @@ export function listOrders(
         .orderBy(desc(orders.placedAt), desc(orders.id))
         .limit(limit)
         .offset(offset);
-      return rows.map((row) => ({ ...row, placedAt: row.placedAt.getTime() }));
+      // A query of its own: in a select from one table Drizzle leaves out the
+      // table names, and a subquery would compare the wrong `id`.
+      const units = await db
+        .select({
+          orderId: orderItems.orderId,
+          total: sum(orderItems.quantity).mapWith(Number),
+        })
+        .from(orderItems)
+        .where(
+          inArray(
+            orderItems.orderId,
+            rows.map((row) => row.id),
+          ),
+        )
+        .groupBy(orderItems.orderId);
+      const unitsOf = new Map(units.map((row) => [row.orderId, row.total]));
+      return rows.map(({ id, ...row }) => ({
+        ...row,
+        units: unitsOf.get(id) ?? 0,
+        placedAt: row.placedAt.getTime(),
+      }));
     },
   );
 }
