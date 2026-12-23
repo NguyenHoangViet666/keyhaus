@@ -331,3 +331,26 @@
 ## 2026-12-23: Phase 8, bẫy khi viết truy vấn Drizzle
 - `db.select({...}).from(một_bảng)` bỏ tên bảng khỏi cột, nên subquery tương quan viết trong `select` so nhầm cột `id` (danh sách đơn từng hiện sai "Số món"). Dùng truy vấn riêng có `GROUP BY`.
 - Khi viết script Playwright đừng chờ `networkidle` từ lần tải trang thứ hai: prefetch của Next lấy từ cache trình duyệt để ngỏ body nên không bao giờ "idle". Chờ nội dung. Trên trang admin dùng `h1:visible` vì `main` nằm ở layout.
+
+## 2026-12-23: Phase 9, security headers và CSP
+- Bối cảnh: PLAN muốn CSP "cơ bản nếu kịp". Nonce phải sinh theo từng request nên mọi trang thành động, mất shell tĩnh của `cacheComponents` (docs Next `guides/content-security-policy.md`). Hash cũng không dùng được: Next stream dữ liệu bằng script inline, nội dung mỗi request một khác. SRI của Next chỉ lo script có `src`.
+- Quyết định: CSP tĩnh ở `src/lib/security-headers.ts`, nối vào `next.config.ts`. `script-src` giữ `'unsafe-inline'`, phần còn lại siết chặt: chỉ nguồn của mình, `script-src-attr 'none'` (chặn `onerror=`), không eval, `object-src`/`frame-ancestors 'none'`, `base-uri 'self'`. `next dev` thêm `'unsafe-eval'` và `ws:`.
+- `form-action` có thêm origin của `VNPAY_URL`: bấm đặt hàng trước khi trang hydrate là một form post thật, trình duyệt áp luật này cho cả lần chuyển hướng tới VNPay.
+- `/api/uploads/*` không nhận CSP chung vì route đó tự gửi `default-src 'none'; sandbox`. Bốn header còn lại vẫn có.
+- HSTS (1 năm) và `upgrade-insecure-requests` chỉ khi build production với `APP_URL` là https. Không có `includeSubDomains` hay `preload`, vì app không biết các tên miền con khác có https chưa.
+- Hệ quả: Next ghi `headers()` vào bản build, đổi `APP_URL` hoặc `VNPAY_URL` phải build lại. CSP này không chặn được script inline bị chèn vào HTML; lớp chặn chính vẫn là React escape, markdown tự viết không cho HTML, JSON-LD escape `<`.
+
+## 2026-12-23: Phase 9, loading UI
+- Không thêm `loading.tsx`. Mọi trang có dữ liệu đã dùng `<Suspense>` đặt sát phần dữ liệu, nhờ đó tiêu đề và khung trang nằm trong shell tĩnh; `loading.tsx` bọc cả trang sẽ thay phần đó bằng skeleton.
+- Skeleton vẽ đúng hình của trang thật và `<main>` của cửa hàng cao tối thiểu bằng màn hình trừ header, nên footer không nhảy. CLS cao nhất trong 65 route quét ở desktop và mobile giảm từ 0,18 (chi tiết đơn) xuống 0,0004.
+- Khung chờ của `/admin` chỉ có thanh đen và cột trống, không có chữ: lúc đó chưa biết người xem có quyền hay không.
+
+## 2026-12-23: Phase 9, accessibility và cảm ứng
+- Thêm `@axe-core/playwright` 4.14.1 vào devDependencies (dùng chung playwright-core với Playwright 1.63.0) để Phase 10 dùng tiếp.
+- Cỡ chữ 16px của ô nhập (tránh iOS tự phóng to) và vùng chạm 40–44px bật theo `pointer: coarse`, không theo bề rộng màn hình: máy tính bảng ngang cũng được, desktop vẫn gọn.
+- Tên cho trình đọc màn hình của nút phải chứa đúng chữ hiện trên nút (WCAG 2.5.3), kể cả nút trong bảng admin.
+- Form lỗi đưa focus về ô sai đầu tiên, kể cả nhóm radio/checkbox (`fieldset[data-invalid]`).
+- Vùng cuộn của hộp thoại, drawer phải có `relative`. Thiếu nó, chữ `sr-only` (absolute) tính theo khung ngoài và focus vào ô ở xa làm trôi mất tiêu đề và nút đóng.
+
+## 2026-12-23: Phase 9, chính tả
+- Giao diện trước đó lẫn "xoá/xóa", "khoá/khóa", "hoá/hóa". Thống nhất "xóa, khóa, hóa, hủy, tùy" trong mọi câu người dùng đọc, thư và script. Hai test tích hợp so đúng câu chữ đổi theo chữ mới, điều kiện kiểm giữ nguyên.

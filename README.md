@@ -94,6 +94,7 @@ Khi `SMTP_HOST` để trống, thư không gửi đi đâu mà nằm trong bản
 - **HTTPS.** Đặt `APP_URL` là địa chỉ `https://` rồi mới build. Khi đó app gửi thêm HSTS. Cookie đăng nhập có cờ `Secure` ở bản production, nên mở bản production bằng `http://` qua địa chỉ khác `localhost` sẽ không đăng nhập được.
 - **Reverse proxy.** Giới hạn đăng nhập sai theo IP lấy phần tử cuối của `X-Forwarded-For`, nên phía trước app cần có proxy tự ghi header này.
 - **Build lại** sau khi đổi `APP_URL`, `VNPAY_URL` hoặc `UPLOAD_MAX_MB`: ba giá trị này đi vào header và giới hạn dung lượng được chốt lúc build.
+- **Cài đủ devDependencies** (`npm install`, không thêm `--omit=dev`): `npm run build`, `npm run db:migrate` và `npm run jobs` dùng công cụ nằm trong đó.
 - Database thật chỉ cần `npm run db:migrate`. Tài khoản đầu tiên đăng ký ở trang web là khách; nâng lên quản trị viên bằng SQL: `UPDATE users SET role = 'admin' WHERE email = '...'`.
 
 Mọi biến môi trường được giải thích trong `.env.example`.
