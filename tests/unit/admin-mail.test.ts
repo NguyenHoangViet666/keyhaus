@@ -15,6 +15,7 @@ import {
   returnRejectedEmail,
   type ReturnMailData,
 } from "@/lib/mail/return-templates";
+import { questionAnsweredEmail } from "@/lib/mail/question-templates";
 import { backInStockEmail } from "@/lib/mail/stock-templates";
 import { returnedValue } from "@/lib/domain/returns";
 
@@ -129,5 +130,28 @@ describe("returnedValue", () => {
       returnedValue({ subtotal: 900_000, paidForGoods: 800_000 }, lines),
     ).toBe(266_666);
     expect(returnedValue({ subtotal: 0, paidForGoods: 0 }, lines)).toBe(0);
+  });
+});
+
+describe("answered question mail", () => {
+  const data = {
+    customerName: "Trần Khách",
+    productName: "Nordkey N75",
+    question: "Có <i>ồn</i> không?",
+    answer: "Êm.\n\nThêm foam thì êm hơn.",
+    productUrl: "http://localhost:3000/p/nordkey-n75#hoi-dap",
+  };
+
+  it("repeats the question, escaped, and gives the whole answer", () => {
+    const mail = questionAnsweredEmail(data);
+    expect(mail.subject).toContain("Nordkey N75");
+    expect(mail.html).not.toContain("<i>ồn</i>");
+    expect(mail.text).toContain("Thêm foam thì êm hơn.");
+    expect(extractLinks(mail.html)).toContain(data.productUrl);
+  });
+
+  it("has no link when the product has no page any more", () => {
+    const mail = questionAnsweredEmail({ ...data, productUrl: null });
+    expect(mail.text).not.toContain("/p/");
   });
 });
