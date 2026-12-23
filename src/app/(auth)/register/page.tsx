@@ -25,7 +25,7 @@ export default function RegisterPage({ searchParams }: PageProps<"/register">) {
           title="Tài khoản dùng để"
           facts={[
             "Đặt hàng COD hoặc VNPay, nhận thư xác nhận ở email này.",
-            "Theo dõi đơn, mã vận đơn, hủy đơn khi chưa giao.",
+            "Theo dõi đơn, mã vận đơn, hủy đơn khi shop chưa xác nhận.",
             "Tích 1 điểm cho mỗi 10.000₫ khi đơn giao thành công, 1 điểm = 100₫.",
             "Viết đánh giá và hỏi đáp về sản phẩm đã mua.",
           ]}

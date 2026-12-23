@@ -157,9 +157,11 @@ function Outcome({
           </Alert>
         ) : (
           <p>
-            {order.paymentMethod === "vnpay"
-              ? "Shop chưa nhận được tiền cho đơn này. "
-              : null}
+            {order.paymentStatus === "refunded"
+              ? `Shop đã hoàn ${formatVnd(order.total)} cho đơn này. `
+              : order.paymentMethod === "vnpay"
+                ? "Shop chưa nhận được tiền cho đơn này. "
+                : null}
             Mã giảm giá và điểm đã dùng được trả lại.
           </p>
         )}
