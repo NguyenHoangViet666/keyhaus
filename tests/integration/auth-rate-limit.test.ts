@@ -37,6 +37,23 @@ vi.mock(
   async () => (await import("./helpers/next-request")).nextCacheMock,
 );
 
+/** How many passwords were really compared, and a way to hold that up. */
+const bcrypt = vi.hoisted(() => ({
+  compared: 0,
+  gate: Promise.resolve(),
+}));
+vi.mock("bcryptjs", async (original) => {
+  const real = await original<typeof import("bcryptjs")>();
+  return {
+    ...real,
+    compare: async (password: string, hash: string) => {
+      bcrypt.compared += 1;
+      await bcrypt.gate;
+      return real.compare(password, hash);
+    },
+  };
+});
+
 // PLAN 9 Phase 3 DoD: 5 wrong passwords lock the email for a while.
 // PLAN 7.3: 5 wrong / 15 min / email, 20 failures / 15 min / IP.
 
@@ -50,6 +67,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   resetBrowsers();
+  bcrypt.compared = 0;
   await pool.query("DELETE FROM login_attempts");
   await pool.query("DELETE FROM sessions");
 });
@@ -197,5 +215,92 @@ describe("login limit per IP", () => {
       now,
     );
     expect(result.ok).toBe(true);
+  });
+});
+
+describe("many attempts at the same moment", () => {
+  const at = (email: string, password: string, ip = "198.51.100.10") =>
+    authenticate({ email, password }, { ip, userAgent: null });
+  const times = (count: number, run: (index: number) => Promise<unknown>) =>
+    Promise.all(Array.from({ length: count }, (_, index) => run(index)));
+  const failures = () =>
+    scalar("SELECT COUNT(*) FROM login_attempts WHERE success = 0");
+
+  it("tries 5 passwords for an email, not 30", async () => {
+    // From everywhere at once, so only the limit per email can stop it.
+    const results = await times(30, (index) =>
+      at(EMAIL, `SaiMatKhau${index}`, `198.51.100.${index}`),
+    );
+    expect(bcrypt.compared).toBe(5);
+    expect(await failures()).toBe(5);
+    const limited = results.filter(
+      (result) => (result as { reason?: string }).reason === "rate_limited",
+    );
+    // The 5th mistake and the 25 that never got that far.
+    expect(limited.length).toBeGreaterThanOrEqual(26);
+    expect(limited).toContainEqual({
+      ok: false,
+      reason: "rate_limited",
+      retryAfterMinutes: 15,
+    });
+    expect(errorOf(await right())).toMatch(/^Bạn đã nhập sai nhiều lần/);
+  });
+
+  it("treats an email without an account the same way", async () => {
+    await times(12, (index) => at("khong-co@example.com", `Sai${index}12345`));
+    expect(bcrypt.compared).toBe(5);
+    expect(await failures()).toBe(5);
+  });
+
+  it("tries 20 passwords for an IP, whatever the emails", async () => {
+    for (let n = 0; n < 15; n += 1) {
+      await pool.query(
+        "INSERT INTO login_attempts (email, ip, success, created_at) VALUES (?, '198.51.100.10', 0, NOW(3))",
+        [`truoc${n}@example.com`],
+      );
+    }
+    await times(12, (index) => at(`doan${index}@example.com`, "Sai12345"));
+    expect(bcrypt.compared).toBe(5);
+    expect(await failures()).toBe(20);
+  });
+
+  it("lets everyone in who knows the password", async () => {
+    for (let attempt = 1; attempt <= 4; attempt += 1) await wrong();
+    const results = await times(12, () => at(EMAIL, TEST_PASSWORD));
+    expect(results.map((result) => (result as { ok: boolean }).ok)).toEqual(
+      Array.from({ length: 12 }, () => true),
+    );
+    expect(await failures()).toBe(4);
+    // And the old mistakes are forgotten, as after any login.
+    expect(errorOf(await wrong())).toBe("Email hoặc mật khẩu không đúng.");
+  });
+
+  it("counts an attempt whose process died, instead of waiting for it", async () => {
+    for (let n = 0; n < 5; n += 1) {
+      await pool.query(
+        "INSERT INTO login_attempts (email, ip, success, created_at) VALUES (?, ?, NULL, NOW(3) - INTERVAL 31 SECOND)",
+        [EMAIL, `198.51.100.${n}`],
+      );
+    }
+    expect(errorOf(await right())).toMatch(
+      /^Bạn đã nhập sai nhiều lần\. Thử lại sau 15 phút/,
+    );
+    expect(bcrypt.compared).toBe(0);
+  });
+
+  it("holds no database connection while a password is compared", async () => {
+    const gate = Promise.withResolvers<void>();
+    bcrypt.gate = gate.promise;
+    const running = times(12, (index) =>
+      at(`doan${index}@example.com`, "Sai12345", `198.51.100.${index}`),
+    );
+    try {
+      await vi.waitFor(() => expect(bcrypt.compared).toBe(12));
+      expect(await scalar("SELECT 1")).toBe(1);
+    } finally {
+      gate.resolve();
+      bcrypt.gate = Promise.resolve();
+      await running;
+    }
   });
 });

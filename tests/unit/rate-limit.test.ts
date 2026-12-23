@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  admitAttempt,
   evaluateRateLimit,
   LOGIN_EMAIL_RULE,
   LOGIN_IP_RULE,
@@ -82,6 +83,50 @@ describe("evaluateRateLimit", () => {
     const verdict = evaluateRateLimit(burst, LOGIN_EMAIL_RULE, now);
     expect(verdict.limited).toBe(true);
     expect(retryAfterMinutes(verdict.retryAfterMs)).toBe(15);
+  });
+});
+
+describe("admitAttempt", () => {
+  const email = (failed: Date[], pending: Date[]) => ({
+    rule: LOGIN_EMAIL_RULE,
+    failed,
+    pending,
+  });
+  const some = (count: number) => Array.from({ length: count }, () => ago(1));
+
+  it("lets an attempt in while there is a place left", () => {
+    expect(admitAttempt([email([], [])], now)).toEqual({ admit: "yes" });
+    expect(admitAttempt([email(some(2), some(2))], now)).toEqual({
+      admit: "yes",
+    });
+  });
+
+  it("refuses once the wrong passwords alone reach the limit", () => {
+    expect(admitAttempt([email(some(5), [])], now)).toEqual({
+      admit: "no",
+      retryAfterMs: 14 * MINUTE,
+    });
+  });
+
+  it("only asks to wait when it depends on attempts under way", () => {
+    expect(admitAttempt([email(some(4), some(1))], now)).toEqual({
+      admit: "later",
+    });
+    expect(admitAttempt([email([], some(5))], now)).toEqual({ admit: "later" });
+  });
+
+  it("obeys the strictest rule, and names the longest wait", () => {
+    const ip = { rule: LOGIN_IP_RULE, failed: some(19), pending: some(1) };
+    expect(admitAttempt([email([], []), ip], now)).toEqual({ admit: "later" });
+    expect(
+      admitAttempt(
+        [
+          email(some(5), []),
+          { ...ip, failed: Array.from({ length: 20 }, () => ago(0)) },
+        ],
+        now,
+      ),
+    ).toEqual({ admit: "no", retryAfterMs: 15 * MINUTE });
   });
 });
 

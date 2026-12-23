@@ -5,7 +5,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { isDuplicateKeyError } from "@/lib/db/retry";
 import { passwordResetTokens, users } from "@/lib/db/schema";
-import { withTransaction } from "@/lib/db/tx";
+import { withTransaction, type WithTransactionOptions } from "@/lib/db/tx";
 import { getEnv } from "@/lib/env";
 import { deliverAfterResponse } from "@/lib/mail/after-response";
 import { passwordResetEmail } from "@/lib/mail/templates";
@@ -15,7 +15,8 @@ import { hashPassword, verifyPassword } from "./password";
 import {
   checkLoginRateLimit,
   checkPasswordResetLimit,
-  recordLoginAttempt,
+  finishLoginAttempt,
+  startLoginAttempt,
 } from "./rate-limit";
 import {
   createSession,
@@ -34,6 +35,10 @@ import type { RequestMeta, UserDTO } from "./types";
  * Server Actions; this layer owns the rules and the database, and never
  * touches cookies, headers or redirects so it can be tested directly.
  */
+
+const READ_COMMITTED: WithTransactionOptions = {
+  config: { isolationLevel: "read committed" },
+};
 
 export type SignedIn = { ok: true; user: UserDTO } & CreatedSession;
 
@@ -102,36 +107,29 @@ export async function authenticate(
   meta: RequestMeta,
   now: Date = new Date(),
 ): Promise<LoginResult> {
-  const before = await checkLoginRateLimit(input.email, meta.ip, now);
-  if (before.limited) {
+  const attempt = await startLoginAttempt(
+    { email: input.email, ip: meta.ip },
+    now,
+  );
+  if (attempt.limited) {
     return {
       ok: false,
       reason: "rate_limited",
-      retryAfterMinutes: before.retryAfterMinutes,
+      retryAfterMinutes: attempt.retryAfterMinutes,
     };
   }
 
-  const [account] = await db
-    .select({
-      passwordHash: users.passwordHash,
-      lockedAt: users.lockedAt,
-      ...userDtoColumns,
-    })
-    .from(users)
-    .where(eq(users.email, input.email))
-    .limit(1);
-
-  // Always runs bcrypt, even for unknown emails (PLAN 7.2).
-  const passwordOk = await verifyPassword(
-    input.password,
-    account?.passwordHash,
+  const { account, passwordOk } = await comparePassword(input).catch(
+    async (error: unknown) => {
+      // Our own trouble is not a wrong password.
+      await finishLoginAttempt(attempt.id, null).catch(() => {});
+      throw error;
+    },
   );
+  const signsIn = passwordOk && account?.lockedAt === null;
+  await finishLoginAttempt(attempt.id, signsIn);
 
   if (!account || !passwordOk) {
-    await recordLoginAttempt(
-      { email: input.email, ip: meta.ip, success: false },
-      now,
-    );
     const after = await checkLoginRateLimit(input.email, meta.ip, now);
     return after.limited
       ? {
@@ -141,19 +139,8 @@ export async function authenticate(
         }
       : { ok: false, reason: "invalid_credentials" };
   }
+  if (!signsIn) return { ok: false, reason: "locked" };
 
-  if (account.lockedAt !== null) {
-    await recordLoginAttempt(
-      { email: input.email, ip: meta.ip, success: false },
-      now,
-    );
-    return { ok: false, reason: "locked" };
-  }
-
-  await recordLoginAttempt(
-    { email: input.email, ip: meta.ip, success: true },
-    now,
-  );
   await db
     .update(users)
     .set({ lastLoginAt: now })
@@ -161,6 +148,24 @@ export async function authenticate(
   await deleteExpiredSessions(account.id, now);
   const created = await createSession(account.id, meta, now);
   return { ok: true, user: toUserDTO(account), ...created };
+}
+
+/** Always runs bcrypt, even for unknown emails (PLAN 7.2). */
+async function comparePassword(input: { email: string; password: string }) {
+  const [account] = await db
+    .select({
+      passwordHash: users.passwordHash,
+      lockedAt: users.lockedAt,
+      ...userDtoColumns,
+    })
+    .from(users)
+    .where(eq(users.email, input.email))
+    .limit(1);
+  const passwordOk = await verifyPassword(
+    input.password,
+    account?.passwordHash,
+  );
+  return { account, passwordOk };
 }
 
 // ---- forgot / reset password ---------------------------------------------
@@ -190,9 +195,6 @@ export async function requestPasswordReset(
   if (!account) return "unknown_email";
   if (account.lockedAt !== null) return "locked";
 
-  const limit = await checkPasswordResetLimit(account.id, now);
-  if (limit.limited) return "rate_limited";
-
   const token = generateToken();
   const expiresAt = new Date(now.getTime() + PASSWORD_RESET_TTL_MS);
   const resetUrl = new URL("/reset-password", getEnv().APP_URL);
@@ -203,6 +205,15 @@ export async function requestPasswordReset(
     expiresAt,
   });
   const mailId = await withTransaction(async (tx) => {
+    // One request after the other per account, so the 4th sees the 3rd. Read
+    // committed: what is counted next is what was there when the lock came.
+    await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, account.id))
+      .for("update");
+    const limit = await checkPasswordResetLimit(tx, account.id, now);
+    if (limit.limited) return null;
     await tx
       .update(passwordResetTokens)
       .set({ usedAt: now, updatedAt: now })
@@ -220,7 +231,8 @@ export async function requestPasswordReset(
       updatedAt: now,
     });
     return queueMail({ to: email, ...mail, expiresAt }, tx);
-  });
+  }, READ_COMMITTED);
+  if (mailId === null) return "rate_limited";
   deliverAfterResponse([mailId]);
   return "sent";
 }

@@ -43,6 +43,13 @@
       "when": 1798050999077,
       "tag": "0005_mail_retry",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1798051531025,
+      "tag": "0006_login_attempt_pending",
+      "breakpoints": true
     }
   ]
 }

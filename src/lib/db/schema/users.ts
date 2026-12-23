@@ -81,7 +81,8 @@ export const loginAttempts = mysqlTable(
     id: id(),
     email: varchar("email", { length: 191 }).notNull(),
     ip: varchar("ip", { length: 45 }).notNull(),
-    success: boolean("success").notNull(),
+    /** null while the password is being compared. */
+    success: boolean("success"),
     createdAt: createdAt(),
   },
   (t) => [

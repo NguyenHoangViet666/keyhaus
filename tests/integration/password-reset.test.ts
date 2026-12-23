@@ -274,6 +274,26 @@ describe("reset link rules", () => {
     expect(await requestPasswordReset(EMAIL)).toBe("sent");
   });
 
+  it("sends 3 links, not 10, when 10 requests arrive together", async () => {
+    await pool.query("DELETE FROM password_reset_tokens");
+    const before = await scalar("SELECT COUNT(*) FROM outbox_emails");
+    const outcomes = await Promise.all(
+      Array.from({ length: 10 }, () => requestPasswordReset(EMAIL)),
+    );
+    expect(outcomes.filter((outcome) => outcome === "sent")).toHaveLength(3);
+    expect(
+      outcomes.filter((outcome) => outcome === "rate_limited"),
+    ).toHaveLength(7);
+    expect(await scalar("SELECT COUNT(*) FROM outbox_emails")).toBe(before + 3);
+    // Only the newest of them works.
+    expect(
+      await scalar(
+        "SELECT COUNT(*) FROM password_reset_tokens WHERE used_at IS NULL",
+      ),
+    ).toBe(1);
+    await pool.query("DELETE FROM password_reset_tokens");
+  });
+
   it("two concurrent uses of one link: exactly one wins", async () => {
     await requestPasswordReset(EMAIL);
     const token = await tokenFromMailbox(EMAIL);

@@ -73,6 +73,53 @@ export function evaluateRateLimit(
   };
 }
 
+/**
+ * How long comparing a password may take. An attempt without a result after
+ * that belongs to a process that died, and counts as a wrong password.
+ */
+export const ATTEMPT_PENDING_MS = 30_000;
+
+/** What is known about the attempts that count against one rule. */
+export type AttemptHistory = {
+  rule: RateLimitRule;
+  /** Wrong passwords. */
+  failed: ReadonlyArray<Date>;
+  /** Passwords that are being compared right now, by other requests. */
+  pending: ReadonlyArray<Date>;
+};
+
+export type Admission =
+  | { admit: "yes" }
+  /** Room depends on how the pending attempts end: ask again in a moment. */
+  | { admit: "later" }
+  | { admit: "no"; retryAfterMs: number };
+
+/**
+ * Whether one more password may be compared. Pending attempts take a place,
+ * so any number of requests at once cannot try more passwords than one after
+ * the other. They may still turn out right though, and then they never
+ * counted: nobody is refused because of them, only asked to wait.
+ */
+export function admitAttempt(
+  histories: ReadonlyArray<AttemptHistory>,
+  now: Date,
+): Admission {
+  const judge = (events: (history: AttemptHistory) => ReadonlyArray<Date>) =>
+    histories
+      .map((history) => evaluateRateLimit(events(history), history.rule, now))
+      .filter((verdict) => verdict.limited);
+
+  const refused = judge(({ failed }) => failed);
+  if (refused.length > 0) {
+    return {
+      admit: "no",
+      retryAfterMs: Math.max(...refused.map((verdict) => verdict.retryAfterMs)),
+    };
+  }
+  const full = judge(({ failed, pending }) => [...failed, ...pending]);
+  return { admit: full.length > 0 ? "later" : "yes" };
+}
+
 /** Whole minutes for "Thử lại sau X phút", never less than 1. */
 export function retryAfterMinutes(retryAfterMs: number): number {
   return Math.max(1, Math.ceil(retryAfterMs / MINUTE));

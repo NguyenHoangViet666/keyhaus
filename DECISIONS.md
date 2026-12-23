@@ -111,6 +111,7 @@
   - Email không tồn tại vẫn so bcrypt với một hash giả cost 12 (`DUMMY_HASH`) và vẫn ghi `login_attempts`. Tài khoản bị admin khoá chỉ được báo "đang bị khoá" khi mật khẩu đúng; sai thì báo như mọi lần sai.
   - IP: lấy phần tử **cuối** của `X-Forwarded-For` (do proxy gần nhất thêm vào), không có thì `X-Real-IP`, không có nữa thì `"unknown"`. IP `"unknown"` không bị giới hạn theo IP (để mọi người không bị khoá chung). Không có reverse proxy phía trước thì header này giả được; giới hạn theo email vẫn còn nguyên.
   - Quên mật khẩu 3 lần / giờ: đếm số dòng `password_reset_tokens` của tài khoản tạo trong 1 giờ. Quá giới hạn, email không tồn tại, tài khoản bị khoá: đều trả **cùng một** thông báo như khi gửi thành công (mục 7.1), chỉ là không gửi thư. Gửi liên kết mới thì các liên kết cũ chưa dùng bị vô hiệu.
+  - Bổ sung sau soát cuối: lần thử được ghi trước khi so mật khẩu, xem "Sau soát cuối, giới hạn khi nhiều request cùng lúc".
 - Hệ quả: test integration `auth-rate-limit.test.ts` kiểm cả 5 lần sai theo email, 20 lần theo IP, và mở khoá sau 15 phút (bằng tham số `now`).
 
 ## 2026-12-21: Phase 3, luồng tài khoản
@@ -398,3 +399,12 @@
 - Bối cảnh: PLAN 6.11 nói đơn quá hạn tự hủy "khi có ai đọc đơn đó". Trước đây chỉ trang của khách làm việc này, nên shop chưa cài cron thì hàng, suất sale, lượt mã và điểm bị giữ mãi, còn nhân viên thấy đơn mà không hủy được.
 - Quyết định: trang chi tiết đơn xử lý đúng đơn đó. Danh sách đơn và trang tổng quan xử lý tối đa 20 đơn mới nhất đang quá hạn mỗi lượt xem, file CSV tối đa 100, để trang không chậm khi tồn nhiều đơn. Dùng lại `settleDueOrders` nên thứ tự khoá không đổi, tag cache làm mới trong `after()`. Lỗi khi dọn chỉ ghi log, trang vẫn hiện.
 - Hệ quả: tồn hơn 20 đơn thì cần vài lượt xem hoặc một lần `npm run jobs` mới hết. Cron vẫn nên có: không ai mở trang thì không ai hủy đơn.
+
+## 2026-12-24: Sau soát cuối, giới hạn khi nhiều request cùng lúc (V4)
+- Bối cảnh: trước đây kiểm giới hạn, chạy bcrypt, rồi mới ghi lần sai. 30 request cùng lúc đều qua được bước kiểm và thử được 30 mật khẩu. Quên mật khẩu cũng vậy, 10 request ra 10 thư.
+- Quyết định:
+  - Ghi `login_attempts` trước khi so mật khẩu với `success = NULL` (đang so, migration `0006`), so xong mới điền kết quả. Đếm và ghi chạy trong một khoá có tên (`GET_LOCK` theo email rồi tới IP, `src/lib/db/named-lock.ts`), vì email không tồn tại thì không có dòng nào để khoá. Khoá chỉ giữ vài câu lệnh, bcrypt chạy khi đã nhả khoá và trả kết nối.
+  - Lần đang so chiếm một chỗ nhưng chưa phải lần sai. Hết chỗ vì những lần đang so thì request chờ (tối đa 10 giây) chứ không bị từ chối, nên nhiều người cùng IP hoặc hai tab cùng đăng nhập đúng một lúc vẫn vào được. Đủ 5 lần sai thật thì từ chối ngay, không lấy khoá, nên dội request vào một email đã bị chặn không làm cạn pool.
+  - Lần đang so quá 30 giây là của tiến trình đã chết, tính là lần sai. Lỗi của chính server (mất database) thì xoá dòng, không tính cho khách.
+  - Quên mật khẩu: khoá dòng user rồi đếm, tạo token và ghi thư trong một transaction.
+- Hệ quả: chạy lần lượt thì mọi thứ như cũ, kể cả thông báo. Khoá có tên chỉ có tác dụng trong một máy chủ MySQL; chạy MySQL nhiều máy ghi thì phải đổi cách. Email có tài khoản vẫn trả lời chậm hơn vài mili giây ở trang quên mật khẩu vì phải ghi database; mức này đã có từ trước và nhỏ hơn dao động của mạng.
