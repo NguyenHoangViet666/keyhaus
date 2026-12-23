@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -60,6 +61,15 @@ async function BrandContent({ params, searchParams }: Props) {
     <>
       <Breadcrumbs items={[{ label: "Thương hiệu" }, { label: brand.name }]} />
       <header className="mt-6 mb-8 flex flex-col gap-3">
+        {brand.logoUrl ? (
+          <Image
+            src={brand.logoUrl}
+            alt=""
+            width={192}
+            height={64}
+            className="h-16 w-48 border border-rule bg-photo object-contain"
+          />
+        ) : null}
         <h1 className="text-3xl leading-tight sm:text-4xl">{brand.name}</h1>
         {brand.description ? (
           <p className="max-w-2xl text-base leading-7 text-ink-2">

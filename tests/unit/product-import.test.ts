@@ -285,3 +285,56 @@ describe("reading cells", () => {
     expect(missingColumns(["price", "product_slug", "sku"])).toEqual([]);
   });
 });
+
+describe("rules about the product as a whole", () => {
+  const off: ImportContext = {
+    ...context,
+    products: context.products.map((product) => ({
+      ...product,
+      variants: product.variants.map((variant) => ({
+        ...variant,
+        isActive: false,
+      })),
+    })),
+  };
+  const update = { product_slug: "nordkey-n75", sku: "NK-1", price: "900000" };
+
+  it("refuses a product on sale without a variant on sale", () => {
+    expect(planImport([{ line: 2, cells: update }], off).issues).toEqual([
+      expect.objectContaining({ line: 2, column: "status" }),
+    ]);
+    // Off the shelf it may stay that way, and a new variant is on sale.
+    expect(
+      planImport([{ line: 2, cells: { ...update, status: "archived" } }], off)
+        .issues,
+    ).toEqual([]);
+    expect(
+      planImport(
+        [
+          {
+            line: 2,
+            cells: {
+              ...update,
+              sku: "NK-3",
+              options: "Switch=Red",
+              weight_g: "1",
+            },
+          },
+        ],
+        off,
+      ).issues,
+    ).toEqual([]);
+  });
+
+  it("stops at 100 variants per product", () => {
+    const rows = Array.from({ length: 101 }, (_, index) => ({
+      ...fresh,
+      sku: `NEW-${index}`,
+      options: `Switch=S${index}; Màu=Trắng`,
+    }));
+    expect(plan(...rows).issues).toEqual([
+      expect.objectContaining({ line: 2, column: null }),
+    ]);
+    expect(plan(...rows.slice(1)).issues).toEqual([]);
+  });
+});

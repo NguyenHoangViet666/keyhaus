@@ -2,15 +2,12 @@ import { z } from "zod";
 
 import { fromVnInput } from "@/lib/domain/datetime";
 
-import { formNumber } from "../common";
-import { idSchema } from "../shop";
-
 /** Building blocks of the admin forms: every value arrives as text. */
 
 export const formId = z
   .string({ error: "Thiếu mã bản ghi" })
-  .pipe(formNumber)
-  .pipe(idSchema);
+  .regex(/^[1-9]\d{0,14}$/, "Mã bản ghi không hợp lệ")
+  .transform(Number);
 
 /** Empty text counts as "not filled in". */
 export const blankToNull = <S extends z.ZodType<unknown, string>>(schema: S) =>

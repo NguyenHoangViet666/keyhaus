@@ -4,7 +4,11 @@ import { startTransition, useActionState, useRef, type FormEvent } from "react";
 
 import { useFocusFirstError } from "@/components/forms/use-focus-first-error";
 import { useToast } from "@/components/ui/toast";
-import type { ActionResult, FormState } from "@/lib/actions/types";
+import type {
+  ActionFailure,
+  ActionResult,
+  FormState,
+} from "@/lib/actions/types";
 
 export type AdminFormAction<T = void> = (
   previous: FormState<T>,
@@ -19,6 +23,8 @@ export type AdminFormAction<T = void> = (
 export function useAdminForm<T>(
   serverAction: AdminFormAction<T>,
   onSaved?: (data: T) => void,
+  /** Runs before the focus moves, e.g. to open the tab with the problem. */
+  onRefused?: (failure: ActionFailure) => void,
 ) {
   const { toast } = useToast();
   const ref = useRef<HTMLFormElement>(null);
@@ -28,6 +34,8 @@ export function useAdminForm<T>(
       if (result.ok) {
         toast({ tone: "success", title: result.message ?? "Đã lưu." });
         onSaved?.(result.data);
+      } else {
+        onRefused?.(result);
       }
       return result;
     },

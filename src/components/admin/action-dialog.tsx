@@ -27,6 +27,8 @@ export type ActionDialogProps = {
   danger?: boolean;
   wide?: boolean;
   children?: ReactNode;
+  /** Runs after saving, for callers that are client components. */
+  onSaved?: () => void;
 };
 
 /**
@@ -41,6 +43,7 @@ export function ActionDialog({
   title,
   description,
   wide = false,
+  onSaved,
   ...form
 }: ActionDialogProps) {
   const [open, setOpen] = useState(false);
@@ -64,7 +67,14 @@ export function ActionDialog({
         size={wide ? "lg" : "md"}
       >
         {/* Mounted only while open, so every opening starts clean. */}
-        <DialogForm {...form} onDone={close} />
+        <DialogForm
+          {...form}
+          onClose={close}
+          onDone={() => {
+            close();
+            onSaved?.();
+          }}
+        />
       </Dialog>
     </>
   );
@@ -77,11 +87,12 @@ function DialogForm({
   submitLabel,
   danger = false,
   children,
+  onClose,
   onDone,
 }: Pick<
   ActionDialogProps,
   "action" | "hidden" | "fields" | "submitLabel" | "danger" | "children"
-> & { onDone: () => void }) {
+> & { onClose: () => void; onDone: () => void }) {
   const { formProps, pending, failure, errors } = useAdminForm(action, onDone);
   const known = new Set(fields.map((field) => field.name));
   // A message that no field on screen shows, e.g. about a hidden value.
@@ -103,7 +114,7 @@ function DialogForm({
         <AdminFields fields={fields} errors={errors} />
       ) : null}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button variant="ghost" onClick={onDone}>
+        <Button variant="ghost" onClick={onClose}>
           Đóng
         </Button>
         <Button

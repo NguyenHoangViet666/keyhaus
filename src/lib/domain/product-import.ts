@@ -3,6 +3,7 @@ import {
   type ProductAttributeKey,
   type ProductStatus,
 } from "./enums";
+import { priceUnderFlashSale } from "./flash-sale";
 import {
   normalizeSku,
   PRODUCT_LIMITS as LIMITS,
@@ -14,6 +15,7 @@ import {
 import { normalize } from "./text";
 import {
   MAX_OPTION_GROUPS,
+  MAX_VARIANTS,
   optionNamesKey,
   optionsKey,
   variantName,
@@ -75,6 +77,8 @@ export type ImportContext = {
       price: number;
       compareAtPrice: number | null;
       isActive: boolean;
+      /** Highest price in flash sales that have not ended. */
+      flashPrice?: number;
     }>;
   }>;
   /** Every SKU in the file that exists, with the product it belongs to. */
@@ -500,6 +504,10 @@ export function planImport(
         max: LIMITS.price,
         what: "Giá bán",
       });
+      if (price !== undefined && known && known.price !== price) {
+        const problem = priceUnderFlashSale(price, known.flashPrice);
+        if (problem) reader.issue("price", problem);
+      }
       const compareAtPrice = readNumber(reader, "compare_at_price", {
         min: 0,
         max: LIMITS.price,
@@ -547,6 +555,31 @@ export function planImport(
               : compareAtPrice,
         stock,
         weightG,
+      });
+    }
+
+    // ---- the product as a whole ----
+    const versions = existing?.variants ?? [];
+    const added = planned.variants.filter((variant) => variant.id === null);
+    if (versions.length + added.length > MAX_VARIANTS) {
+      issues.push({
+        line: first.line,
+        column: null,
+        message: `Một sản phẩm có tối đa ${MAX_VARIANTS} biến thể`,
+      });
+    }
+    // The file cannot put a variant back on sale; new ones are on sale.
+    const status = planned.status ?? existing?.status ?? "draft";
+    if (
+      status === "active" &&
+      added.length === 0 &&
+      !versions.some((variant) => variant.isActive)
+    ) {
+      issues.push({
+        line: first.line,
+        column: "status",
+        message:
+          "Mọi biến thể của sản phẩm này đang ngừng bán. Bật lại một biến thể trong trang sửa sản phẩm trước",
       });
     }
     products.push(planned);

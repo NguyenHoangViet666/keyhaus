@@ -111,8 +111,13 @@ export type ProductDetailDTO = {
     id: number;
     name: string;
     slug: string;
+    /** Hidden categories have no page to link to. */
+    hasPage: boolean;
     parent: { name: string; slug: string } | null;
   };
+  /** Set by the shop for search engines; null = name and short description. */
+  seoTitle: string | null;
+  seoDescription: string | null;
   shortDescription: string;
   description: string;
   specs: Array<{ group: string; label: string; value: string }>;

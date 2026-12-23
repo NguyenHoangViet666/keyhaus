@@ -207,6 +207,8 @@ export async function selectProduct(
       shortDescription: products.shortDescription,
       description: products.description,
       specs: products.specs,
+      seoTitle: products.seoTitle,
+      seoDescription: products.seoDescription,
       ratingAvg: products.ratingAvg,
       ratingCount: products.ratingCount,
       soldCount: products.soldCount,
@@ -215,8 +217,10 @@ export async function selectProduct(
       categoryId: categories.id,
       categoryName: categories.name,
       categorySlug: categories.slug,
+      categoryActive: categories.isActive,
       parentName: parent.name,
       parentSlug: parent.slug,
+      parentActive: parent.isActive,
     })
     .from(products)
     .innerJoin(brands, eq(brands.id, products.brandId))
@@ -247,11 +251,14 @@ export async function selectProduct(
       id: row.categoryId,
       name: row.categoryName,
       slug: row.categorySlug,
+      hasPage: row.categoryActive,
       parent:
-        row.parentName !== null && row.parentSlug !== null
+        row.parentActive && row.parentName !== null && row.parentSlug !== null
           ? { name: row.parentName, slug: row.parentSlug }
           : null,
     },
+    seoTitle: row.seoTitle,
+    seoDescription: row.seoDescription,
     shortDescription: row.shortDescription,
     description: row.description,
     specs: row.specs,

@@ -49,17 +49,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProduct((await params).slug);
   if (!product) return { title: "Không tìm thấy sản phẩm" };
   const [image] = product.images;
-  const title = product.name.includes(product.brand.name)
-    ? product.name
-    : `${product.name} · ${product.brand.name}`;
+  const title =
+    product.seoTitle ??
+    (product.name.includes(product.brand.name)
+      ? product.name
+      : `${product.name} · ${product.brand.name}`);
+  const description = product.seoDescription ?? product.shortDescription;
   return {
     title,
-    description: product.shortDescription,
+    description,
     // `?v=SKU` opens another variant of the same page.
     alternates: { canonical: productHref(product.slug) },
     openGraph: {
       title,
-      description: product.shortDescription,
+      description,
       url: productHref(product.slug),
       images: image
         ? [{ url: image.url, width: image.width, height: image.height }]
@@ -110,6 +113,9 @@ async function ProductContent({ params }: Pick<Props, "params">) {
   // Not awaited: the session is read while the static page is already shown.
   const viewer = getProductViewer(product.id);
   const { category } = product;
+  const categoryPage = category.hasPage
+    ? categoryHref(category.slug)
+    : undefined;
 
   return (
     <>
@@ -133,7 +139,7 @@ async function ProductContent({ params }: Pick<Props, "params">) {
                 },
               ]
             : []),
-          { label: category.name, href: categoryHref(category.slug) },
+          { label: category.name, href: categoryPage },
           { label: product.name },
         ]}
       />
@@ -204,7 +210,7 @@ async function ProductContent({ params }: Pick<Props, "params">) {
           <SectionHeading
             id="cung-danh-muc"
             title={`${category.name} khác`}
-            href={categoryHref(category.slug)}
+            href={categoryPage}
             linkLabel="Xem cả danh mục"
           />
           <ProductGrid products={related.items} asOf={related.asOf} />
