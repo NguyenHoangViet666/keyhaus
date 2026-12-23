@@ -6,15 +6,16 @@ import { PRODUCT_STATUS_LABELS } from "./product-rules";
 import { QUESTION_STATUS_LABELS } from "./questions";
 import { RETURN_STATUS_LABELS } from "./returns";
 import { REVIEW_STATUS_LABELS } from "./reviews";
+import { INVENTORY_REASON_LABELS } from "./stock";
 
 /** The audit log in words people read (PLAN Phase 8). Pure. */
 
 /** Columns, by the name `diffFields` gives them. */
 const FIELD_LABELS: Readonly<Record<string, string>> = {
-  active: "Đang bật",
   admin_note: "Ghi chú của shop",
   admin_reply: "Trả lời",
   answer: "Trả lời",
+  applies_to_flash_sale: "Tính cả hàng flash sale",
   attributes: "Thuộc tính",
   brand_id: "Thương hiệu",
   cancelled_reason: "Lý do hủy",
@@ -27,6 +28,7 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   ends_at: "Kết thúc",
   from: "Từ ngày",
   height: "Chiều cao",
+  image: "Ảnh",
   image_url: "Ảnh",
   images: "Ảnh",
   is_active: "Đang bật",
@@ -35,7 +37,7 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   logo_url: "Logo",
   max_discount: "Giảm tối đa",
   method: "Cách thanh toán",
-  min_order_amount: "Đơn tối thiểu",
+  min_subtotal: "Đơn tối thiểu",
   name: "Tên",
   note: "Ghi chú",
   options: "Tùy chọn",
@@ -56,12 +58,14 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   seo_title: "Tiêu đề SEO",
   short_description: "Mô tả ngắn",
   sku: "SKU",
+  skus: "Các SKU",
   slug: "Đường dẫn",
-  sort_order: "Thứ tự",
+  sort: "Thứ tự",
   specs: "Thông số",
   starts_at: "Bắt đầu",
   status: "Trạng thái",
   stock: "Tồn kho",
+  subtitle: "Dòng phụ",
   title: "Tiêu đề",
   to: "Đến ngày",
   tracking_code: "Mã vận đơn",
@@ -93,6 +97,9 @@ const STATUS_WORDS: Partial<Record<AuditEntity, Words>> = {
 const wordsFor = (entity: string, column: string): Words | undefined => {
   if (column === "status") return STATUS_WORDS[entity as AuditEntity];
   if (column === "payment_status") return PAYMENT_STATUS_LABELS;
+  if (entity === "variant" && column === "reason") {
+    return INVENTORY_REASON_LABELS;
+  }
   return column === "role" ? ROLE_LABELS : undefined;
 };
 

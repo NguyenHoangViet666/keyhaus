@@ -272,3 +272,62 @@
 - 5 câu/ngày tính trên mọi sản phẩm, theo ngày ở Việt Nam (đổi lúc 0 giờ, không phải 24 giờ trượt). Gửi lại đúng câu đang chờ trả lời thì không tạo câu mới và không tốn lượt.
 - Người hỏi thấy câu đang chờ của mình ngay dưới form; người khác chỉ thấy khi đã có trả lời.
 - Ghi chú của lần admin cộng/trừ điểm hiện cho khách trong lịch sử điểm. Phase 8 cần nói rõ điều này ở form chỉnh điểm.
+
+## 2026-12-23: Phase 8, quyền và khung action admin
+- Mọi Server Action admin đi qua `adminAction()` (`src/lib/admin/action.ts`): zod, `requireRole`, logic, `updateTag`, `refresh()`. Quyền được kiểm trước khi nói kết quả zod, nên người không có quyền gửi gì cũng nhận đúng 404.
+- `tests/integration/admin-permissions.test.ts` liệt kê mọi action, route và trang admin kèm vai trò được dùng, gọi thẳng từng cái bằng khách vãng lai, customer, staff, admin. Thêm cái mới mà quên khai báo hoặc quên kiểm quyền thì test đỏ. Đã thử gỡ `requireRole` để chắc là test bắt được.
+- Bản ghi không còn thì hiện thông báo trong khung admin; sai vai trò thì 404 như không tồn tại.
+- `audit()` nhận transaction, nên không có bản ghi nào cho thay đổi bị rollback. `diffFields` bỏ mọi trường có tên chứa password, hash, token, secret.
+
+## 2026-12-23: Phase 8, dashboard
+- Doanh thu tính cả đơn (đã trừ mã và điểm, gồm phí ship) vào ngày nhận tiền theo giờ Việt Nam: `COALESCE(paid_at, delivered_at)`. Tiền hoàn cho hàng trả không trừ lại, dưới biểu đồ có ghi rõ.
+- Top 10 xếp theo số lượng bán trong 30 ngày. "Đổi trả chờ xử lý" gồm `requested`, `approved`, `received`. Có thêm ô "Cần hoàn tiền" dẫn thẳng tới danh sách đơn đã lọc.
+
+## 2026-12-23: Phase 8, hoàn tiền thanh toán
+- Bối cảnh: tiền VNPay tới sau khi đơn hủy, và lần thanh toán dư (Phase 6), cần chỗ theo dõi.
+- Quyết định: thêm `payments.refunded_at`, `payments.refunded_by` (migration `0004`). Danh sách đơn lọc được "Cần hoàn tiền"; trang đơn chỉ cho đánh dấu đúng giao dịch thừa. App không gọi API hoàn tiền của VNPay: nhân viên chuyển tiền rồi mới đánh dấu. Đơn hủy không còn khoản nào phải trả thì `payment_status = refunded`. Khách nhận email và thấy dòng trong timeline.
+
+## 2026-12-23: Phase 8, đơn và đổi trả
+- Hủy đơn từ bước đã xác nhận trở đi bắt buộc có lý do. Mã vận đơn bắt buộc khi giao, sửa được khi đang giao.
+- Số tiền hoàn của đổi trả từ 1₫ tới tổng đơn trừ các lần hoàn trước; form gợi ý phần tiền của hàng trả sau giảm giá. Chỉ khi hoàn đủ cả đơn thì `payment_status` của đơn mới thành `refunded`.
+- `admin_note` có hai nghĩa: hướng dẫn gửi hàng khi duyệt, lý do khi từ chối. Bổ sung cho Phase 7: hướng dẫn gửi hàng giờ hiện ở trang đổi trả của khách khi yêu cầu đang `approved`, vì chỉ gửi qua email thì mất thư là khách không biết gửi đi đâu.
+
+## 2026-12-23: Phase 8, sản phẩm và ảnh
+- Thêm `seo_title`, `seo_description` cho sản phẩm (migration `0004`), để trống thì dùng tên và mô tả ngắn.
+- Tồn kho của biến thể đã có chỉ đổi ở trang Kho, form sản phẩm chỉ nhận tồn ban đầu của biến thể mới. Hai người cùng sửa một sản phẩm thì lần lưu sau thắng, nhật ký giữ cả hai lần.
+- Không xóa cứng sản phẩm hay biến thể đã có đơn, đang ở trong flash sale, sản phẩm có đánh giá hoặc câu hỏi. Danh mục và thương hiệu còn sản phẩm cũng vậy. Biến thể chưa từng bán thì xóa được, kèm lịch sử kho của nó.
+- Đổi slug làm hỏng link cũ, form có nhắc. Danh mục bị ẩn thì mất trang và mất khỏi menu, sản phẩm trong đó vẫn bán.
+- Giá thường không được bằng hoặc thấp hơn giá của flash sale đang bật chưa kết thúc, cả ở form lẫn import. Thiếu luật này thì "giá sale" có thể cao hơn giá thường.
+- Ảnh: sharp đọc nội dung thật (JPEG, PNG, WebP), xoay theo EXIF, bỏ metadata, thu nhỏ, ghi lại thành WebP với tên ngẫu nhiên trong `UPLOAD_DIR`, phục vụ qua `/api/uploads/[...path]` nên `next start` thấy ngay. File tải lên rồi không dùng không tự xóa. Triển khai nhiều máy thì `UPLOAD_DIR` phải là ổ dùng chung.
+- `serverActions.bodySizeLimit` bằng `UPLOAD_MAX_MB` cộng 1 MB.
+
+## 2026-12-23: Phase 8, import CSV
+- Tối đa 1 MB và 1.000 dòng, UTF-8, ngăn cách bằng phẩy, chấm phẩy hoặc tab (đoán theo dòng tiêu đề). Cột lạ, cột trùng, thiếu cột bắt buộc thì từ chối cả file.
+- Xác nhận gửi lại file, server phân tích lại từ đầu trong transaction, còn một dòng lỗi thì không ghi gì. Ô trống nghĩa là giữ nguyên, `stock` là số đếm mới (ghi chênh lệch vào `inventory_movements`), `compare_at_price = 0` là bỏ giá gạch, sản phẩm mới mặc định là nháp. Ảnh thêm sau trong form.
+
+## 2026-12-23: Phase 8, kho
+- Form gửi số chênh lệch chứ không gửi số tồn mới, nên hai người cùng nhập kho không ghi đè nhau. Nhập hàng phải là số dương, điều chỉnh phải có ghi chú.
+- Thư "có hàng lại" gửi mỗi khi tồn đi từ 0 lên trên 0, bất kể vì nhập kho, import, hủy đơn hay hàng trả.
+
+## 2026-12-23: Phase 8, coupon, banner, flash sale
+- Coupon đã có người dùng thì không đổi mã và không xóa được, chỉ tắt; tổng lượt không đặt thấp hơn số đã dùng. Giảm phần trăm tối đa 90%.
+- Link của banner chỉ nhận đường dẫn trong shop. Banner hẹn giờ đổi trễ tối đa 5 phút vì trang chủ được cache.
+- Flash sale tạo ra ở trạng thái tắt, phải có ít nhất một biến thể mới bật được. Hai flash sale đang bật không được trùng giờ. Lúc bật kiểm lại giá và giờ dưới khoá. Biến thể đã có người mua giá sale thì không gỡ ra được, số suất không thấp hơn số đã bán. Flash sale đã kết thúc chỉ xem.
+
+## 2026-12-23: Phase 8, người dùng
+- Đổi vai trò và khóa giữ khoá mọi dòng admin (theo id) rồi mới kiểm luật, nên hai admin hạ quyền nhau cùng lúc thì chỉ một người thành công. Không ai tự đổi vai trò hay tự khóa mình.
+- Khóa hoặc đổi vai trò xóa mọi session của người đó trong cùng transaction. Vai trò luôn đọc từ DB, không nằm trong cookie.
+- Điều chỉnh điểm tối đa 100.000 điểm mỗi lần, ví không âm, ghi chú bắt buộc và form nói rõ là khách đọc được.
+
+## 2026-12-23: Phase 8, đánh giá và hỏi đáp
+- Trả lời câu hỏi lần đầu thì câu hỏi hiện công khai và khách nhận email; sửa câu trả lời không gửi lại. Câu đang ẩn phải hiện lại rồi mới trả lời. Hiện lại câu chưa có trả lời thì nó về hàng chờ.
+- Trả lời đánh giá không gửi email (PLAN không yêu cầu) và không đổi `updated_at` của đánh giá.
+
+## 2026-12-23: Phase 8, nhật ký và export
+- Trang nhật ký tìm được theo mã đơn, SKU, tên, email vì log chỉ lưu id: tìm bản ghi trước (tối đa 100 mỗi loại) rồi lọc log. Tìm trong nội dung thay đổi là quét JSON, đủ nhanh ở cỡ một shop.
+- `/api/admin/export/orders` là GET, stream từng 500 đơn theo con trỏ `(placed_at, id)`, dùng chung `orderFilterSql` với danh sách. Mỗi lần tải ghi `order.export` kèm bộ lọc vì file có tên, số điện thoại, địa chỉ khách. Ô bắt đầu bằng `=`, `+`, `-`, `@`, tab có thêm dấu nháy đơn; số tiền là số thật.
+- Excel tự bỏ số 0 đầu của cột số điện thoại khi mở thẳng file. Giữ nguyên số 0 trong file chứ không dùng mẹo `="0912…"`, vì đó chính là công thức mà ta đang chặn.
+
+## 2026-12-23: Phase 8, bẫy khi viết truy vấn Drizzle
+- `db.select({...}).from(một_bảng)` bỏ tên bảng khỏi cột, nên subquery tương quan viết trong `select` so nhầm cột `id` (danh sách đơn từng hiện sai "Số món"). Dùng truy vấn riêng có `GROUP BY`.
+- Khi viết script Playwright đừng chờ `networkidle` từ lần tải trang thứ hai: prefetch của Next lấy từ cache trình duyệt để ngỏ body nên không bao giờ "idle". Chờ nội dung. Trên trang admin dùng `h1:visible` vì `main` nằm ở layout.

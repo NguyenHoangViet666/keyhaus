@@ -249,6 +249,7 @@ export async function listReturns(
       requestedAt: request.createdAt.getTime(),
       refundAmount: request.status === "refunded" ? request.refundAmount : null,
       rejection: request.status === "rejected" ? request.adminNote : null,
+      instructions: request.status === "approved" ? request.adminNote : null,
       items: (linesOf.get(request.id) ?? []).map(
         ({ id, productName, variantName, quantity }) => ({
           id,

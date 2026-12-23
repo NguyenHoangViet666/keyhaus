@@ -40,6 +40,8 @@ export type ReturnDTO = {
   refundAmount: number | null;
   /** The shop's reason, only when it said no. */
   rejection: string | null;
+  /** How to send the goods back, only while the shop waits for them. */
+  instructions: string | null;
   items: {
     id: number;
     productName: string;

@@ -19,6 +19,7 @@ import { moveReturn } from "@/lib/admin/returns";
 import { requestReturn } from "@/lib/after-sales/returns";
 import type { AdminActor } from "@/lib/audit";
 import { getAdminOrder } from "@/lib/data/admin/orders";
+import { listReturns } from "@/lib/data/after-sales";
 import { getAdminReturn } from "@/lib/data/admin/returns";
 import { getDashboard } from "@/lib/data/admin/dashboard";
 import { listOrders, readOrderFilters } from "@/lib/data/admin/orders";
@@ -509,6 +510,11 @@ describe("returns", () => {
 
     const entries = await auditOf(async () => {
       await mustStep(code, "approved", { note: "Gửi về 12 Phố Nối" });
+      // The customer reads it on their own page too, not only in the mail.
+      expect((await listReturns(userId)).items[0]).toMatchObject({
+        status: "approved",
+        instructions: "Gửi về 12 Phố Nối",
+      });
       await mustStep(code, "received");
       expect(await stockOf(a.id)).toBe(48);
       const detail = await getAdminReturn(code);

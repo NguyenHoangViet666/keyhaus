@@ -82,6 +82,11 @@ export function ReturnList({ returns }: { returns: ReturnDTO[] }) {
           ) : (
             <p>{progress(request)}</p>
           )}
+          {request.instructions ? (
+            <p className="max-w-prose wrap-anywhere whitespace-pre-line">
+              Cách gửi: {request.instructions}
+            </p>
+          ) : null}
         </li>
       ))}
     </ul>

@@ -49,6 +49,9 @@ describe("describeChanges", () => {
       "Đã ẩn",
     ]);
     expect(sides("user", "role", "customer", "staff")[1]).toBe("Nhân viên");
+    expect(sides("variant", "reason", null, "restock")[1]).toBe("Nhập hàng");
+    // Typed by a person everywhere else.
+    expect(sides("user", "reason", null, "restock")[1]).toBe("restock");
   });
 
   it("writes times in Vietnam time, yes and no, and ids without dots", () => {
