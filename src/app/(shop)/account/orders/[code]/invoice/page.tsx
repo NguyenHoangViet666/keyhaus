@@ -20,7 +20,7 @@ import {
 import { paymentStatusLabel } from "@/lib/domain/payments";
 import { orderCodeSchema } from "@/lib/validation/orders";
 
-export const metadata: Metadata = { title: "Hoá đơn" };
+export const metadata: Metadata = { title: "Hóa đơn" };
 
 /** Column that only fits on a wide screen or on paper. */
 const wideCell = "hidden sm:table-cell print:table-cell";
@@ -81,10 +81,10 @@ async function Invoice({ params }: Pick<Props, "params">) {
         <header className="flex flex-col gap-6 border-b border-ink pb-6">
           <div className="flex items-baseline justify-between gap-4">
             <p className="text-lg font-bold tracking-tight">KeyHaus</p>
-            <p className="eyebrow text-ink-2">Hoá đơn bán hàng</p>
+            <p className="eyebrow text-ink-2">Hóa đơn bán hàng</p>
           </div>
           <h1 className="font-mono text-3xl leading-tight tracking-tight sm:text-5xl print:text-5xl">
-            <span className="sr-only">Hoá đơn đơn hàng </span>
+            <span className="sr-only">Hóa đơn đơn hàng </span>
             {order.code}
           </h1>
         </header>
@@ -177,7 +177,7 @@ async function Invoice({ params }: Pick<Props, "params">) {
           className="w-full break-inside-avoid sm:max-w-xs sm:self-end print:max-w-xs print:self-end"
         />
         <p className="border-t border-rule pt-4 text-xs leading-5 text-ink-2">
-          Giá đã gồm mọi giảm giá ghi ở trên. Phiếu này không thay cho hoá đơn
+          Giá đã gồm mọi giảm giá ghi ở trên. Phiếu này không thay cho hóa đơn
           giá trị gia tăng.
         </p>
       </article>

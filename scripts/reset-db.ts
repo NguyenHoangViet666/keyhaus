@@ -16,7 +16,7 @@ import { runSeed } from "./seed/index";
 async function main() {
   const database = await currentDatabaseName();
   const dropped = await dropAllTables();
-  console.log(`[${database}] Đã xoá ${dropped.length} bảng.`);
+  console.log(`[${database}] Đã xóa ${dropped.length} bảng.`);
   await runMigrations();
   console.log(`[${database}] Đã chạy migration.`);
   if (process.argv.includes("--no-seed")) return;

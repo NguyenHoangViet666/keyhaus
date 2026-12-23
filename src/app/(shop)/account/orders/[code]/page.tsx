@@ -147,7 +147,7 @@ async function Order({ params }: Pick<Props, "params">) {
           href={`/account/orders/${order.code}/invoice`}
           className={buttonClasses({ variant: "secondary" })}
         >
-          Xem hoá đơn
+          Xem hóa đơn
         </Link>
         {canTransition(order.status, "cancelled", "customer") ? (
           <CancelOrderButton code={order.code} givesBack={givesBack(order)} />

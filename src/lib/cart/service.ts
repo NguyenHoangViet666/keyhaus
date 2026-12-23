@@ -151,7 +151,7 @@ export function addToCart(
     const line = lines.find((item) => item.variantId === variantId);
     if (!line && lines.length >= MAX_CART_LINES) {
       return refused(
-        `Giỏ đã có ${MAX_CART_LINES} sản phẩm khác nhau. Đặt đơn này trước, hoặc xoá bớt để thêm.`,
+        `Giỏ đã có ${MAX_CART_LINES} sản phẩm khác nhau. Đặt đơn này trước, hoặc xóa bớt để thêm.`,
       );
     }
     const check = checkAdd(line?.quantity ?? 0, input.quantity, variant.stock);

@@ -254,7 +254,7 @@ export function FilterPanel() {
         onClick={() => apply(clearFilters(query))}
         className="mt-4 self-start"
       >
-        Xoá bộ lọc
+        Xóa bộ lọc
       </Button>
     </form>
   );

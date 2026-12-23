@@ -32,7 +32,7 @@ const PAGE = "/account/addresses";
 
 const REFUSED = {
   not_found: "Địa chỉ này không còn trong sổ. Tải lại trang để xem lại.",
-  full: `Sổ địa chỉ đã đủ ${MAX_ADDRESSES}. Xoá bớt một địa chỉ để thêm.`,
+  full: `Sổ địa chỉ đã đủ ${MAX_ADDRESSES}. Xóa bớt một địa chỉ để thêm.`,
 } as const;
 
 const FIELDS = [
@@ -113,5 +113,5 @@ export async function setDefaultAddressAction(input: {
 export async function deleteAddressAction(input: {
   id: number;
 }): Promise<ActionResult> {
-  return changeOne(input, deleteAddress, "Đã xoá địa chỉ.");
+  return changeOne(input, deleteAddress, "Đã xóa địa chỉ.");
 }

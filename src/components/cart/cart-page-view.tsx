@@ -44,7 +44,7 @@ export function CartPageView({ cart }: { cart: CartView }) {
             {cart.blockedLines > 0 ? (
               <Alert tone="danger">
                 {cart.blockedLines} sản phẩm cần xem lại, chưa tính vào tổng
-                đơn. Đổi số lượng hoặc xoá để đặt hàng.
+                đơn. Đổi số lượng hoặc xóa để đặt hàng.
               </Alert>
             ) : null}
             <ul className="border-t border-ink">
@@ -117,7 +117,7 @@ function Summary({ cart }: { cart: CartView }) {
             Thanh toán
           </Button>
           <p id={noteId} className="text-sm leading-5 text-ink-2">
-            Sửa hoặc xoá {cart.blockedLines} sản phẩm cần xem lại để thanh toán.
+            Sửa hoặc xóa {cart.blockedLines} sản phẩm cần xem lại để thanh toán.
           </p>
         </div>
       ) : (

@@ -269,7 +269,7 @@ function keyboard(input: KeyboardInput): ProductDef {
       { group: "Cấu tạo", label: "Plate", value: input.plate },
       { group: "Cấu tạo", label: "Keycap", value: `${input.keycap}, profile Cherry` },
       { group: "Switch", label: "Hot-swap", value: input.hotswap ? "Có, 5 pin" : "Không, hàn mạch" },
-      { group: "Switch", label: "Tuỳ chọn switch", value: input.switches.map((s) => SWITCHES[s].name).join(", ") },
+      { group: "Switch", label: "Tùy chọn switch", value: input.switches.map((s) => SWITCHES[s].name).join(", ") },
       { group: "Kích thước", label: "Kích thước", value: layout.size },
       { group: "Kích thước", label: "Trọng lượng", value: `${input.weightG.toLocaleString("vi-VN")} g` },
     ],

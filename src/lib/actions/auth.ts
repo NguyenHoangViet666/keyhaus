@@ -130,7 +130,7 @@ export async function loginAction(
         );
       case "locked":
         return fail(
-          "Tài khoản này đang bị khoá. Liên hệ KeyHaus để được mở lại.",
+          "Tài khoản này đang bị khóa. Liên hệ KeyHaus để được mở lại.",
           { values },
         );
       case "invalid_credentials":

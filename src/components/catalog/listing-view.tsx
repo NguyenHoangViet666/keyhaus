@@ -110,7 +110,7 @@ export function ListingView({
                     scroll={false}
                     className="inline-flex min-h-8 items-center px-2 text-xs underline underline-offset-4"
                   >
-                    Xoá hết
+                    Xóa hết
                   </Link>
                 </li>
               ) : null}
@@ -138,7 +138,7 @@ export function ListingView({
                     href={catalogHref(pathname, clearFilters(query))}
                     className={buttonClasses({ variant: "secondary" })}
                   >
-                    Xoá bộ lọc
+                    Xóa bộ lọc
                   </Link>
                 }
               />

@@ -292,7 +292,7 @@ describe("login failures", () => {
       null,
       form({ email: "khoa@example.com", password: TEST_PASSWORD }),
     );
-    expect(right && !right.ok && right.error).toMatch(/đang bị khoá/);
+    expect(right && !right.ok && right.error).toMatch(/đang bị khóa/);
     expect(sessionCookie()).toBeUndefined();
   });
 

@@ -111,8 +111,8 @@ export function CartLine({
             className="-mt-2 -mr-2"
             onClick={remove}
             disabled={removing}
-            aria-label={`Xoá ${name}`}
-            title="Xoá"
+            aria-label={`Xóa ${name}`}
+            title="Xóa"
           >
             <Trash2 aria-hidden />
           </Button>

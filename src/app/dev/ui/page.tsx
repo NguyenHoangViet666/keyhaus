@@ -70,7 +70,7 @@ const TOKENS = [
   ["signal-text", "bg-signal-text", "Chữ giá sale (≥ 4.5:1)"],
   ["ok", "bg-ok", "Thành công"],
   ["warn", "bg-warn", "Cảnh báo"],
-  ["danger", "bg-danger", "Lỗi, xoá"],
+  ["danger", "bg-danger", "Lỗi, xóa"],
 ] as const;
 
 const ORDERS = [
@@ -380,7 +380,7 @@ export default function DevUiPage() {
                 label="Hot-swap"
                 description="24 sản phẩm"
               />
-              <Checkbox name="wireless" label="Không dây (đã khoá)" disabled />
+              <Checkbox name="wireless" label="Không dây (đã khóa)" disabled />
             </Fieldset>
             <Fieldset
               legend="Phương thức thanh toán"

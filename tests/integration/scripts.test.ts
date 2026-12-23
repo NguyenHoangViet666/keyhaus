@@ -58,7 +58,7 @@ describe("npm run db:reset", () => {
       const result = await npmRun("db:reset", ["--skip-images"]);
       expect(result.stderr).toBe("");
       expect(result.code).toBe(0);
-      expect(result.stdout).toMatch(/\[keyhaus_test\] Đã xoá \d+ bảng\./);
+      expect(result.stdout).toMatch(/\[keyhaus_test\] Đã xóa \d+ bảng\./);
       expect(result.stdout).toContain("[keyhaus_test] Đã chạy migration.");
       expect(result.stdout).toMatch(
         /\[keyhaus_test\] Seed xong: products \d+, variants \d+, orders 60, reviews 30, users \d+\./,

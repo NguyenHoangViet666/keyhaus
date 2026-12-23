@@ -233,7 +233,7 @@ export function CheckoutPageView({
             >
               Mở giỏ hàng
             </Link>{" "}
-            để đổi số lượng hoặc xoá.
+            để đổi số lượng hoặc xóa.
           </Alert>
         ) : null}
         {failure ? (

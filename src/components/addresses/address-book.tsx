@@ -117,10 +117,10 @@ export function AddressBook({
                       variant="ghost"
                       size="sm"
                       disabled={pending}
-                      aria-label={`Xoá: ${name}`}
+                      aria-label={`Xóa: ${name}`}
                       onClick={() => setDeleting(address)}
                     >
-                      Xoá
+                      Xóa
                     </Button>
                   </div>
                 </li>
@@ -139,7 +139,7 @@ export function AddressBook({
       <Dialog
         open={deleting !== null}
         onClose={() => setDeleting(null)}
-        title="Xoá địa chỉ này?"
+        title="Xóa địa chỉ này?"
         size="sm"
         footer={
           <>
@@ -160,7 +160,7 @@ export function AddressBook({
                 );
               }}
             >
-              Xoá địa chỉ
+              Xóa địa chỉ
             </Button>
           </>
         }
