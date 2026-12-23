@@ -184,7 +184,7 @@ export function VariantsPanel({ draft, change, errors }: PanelProps) {
                       })
                     ) : (
                       <Link
-                        href={`/admin/inventory?q=${encodeURIComponent(variant.sku)}`}
+                        href={`/admin/inventory?variant=${variant.id}`}
                         className="inline-flex h-8 items-center font-mono underline underline-offset-4"
                         aria-label={`Tồn ${variant.onHand}, mở trang Kho của ${name}`}
                       >

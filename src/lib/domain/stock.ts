@@ -1,3 +1,5 @@
+import type { InventoryReason } from "./enums";
+
 /** What the storefront says about stock (PLAN 6.7, 8.1). Pure functions. */
 
 /** `stock <= 5` is "running low" everywhere (PLAN 6.7). */
@@ -45,3 +47,16 @@ export type PurchaseMode = "buy" | "notify";
 export function purchaseMode(info: StockInfo): PurchaseMode {
   return info.level === "out" ? "notify" : "buy";
 }
+
+export const INVENTORY_REASON_LABELS: Record<InventoryReason, string> = {
+  initial: "Tồn ban đầu",
+  restock: "Nhập hàng",
+  order: "Khách đặt",
+  order_cancel: "Đơn hủy",
+  return: "Khách trả",
+  adjustment: "Điều chỉnh",
+};
+
+/** Reasons a person picks by hand (PLAN 6.7); the rest belong to orders. */
+export const MANUAL_REASONS = ["restock", "adjustment"] as const;
+export type ManualReason = (typeof MANUAL_REASONS)[number];
