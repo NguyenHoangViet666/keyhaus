@@ -54,13 +54,13 @@ Mật khẩu chung: `KeyHaus@123`
 | `khach@keyhaus.local`  | Khách         | 2 địa chỉ, 350 điểm, 5 đơn, một yêu cầu đổi trả, giỏ có sẵn hàng |
 | `khach2@keyhaus.local` | Khách         | Chưa có gì: xem các trang trống                                  |
 
-| Mã         | Tác dụng                                                               |
-| ---------- | ---------------------------------------------------------------------- |
-| `CHAOBAN`  | Giảm 10%, tối đa 100.000₫, đơn từ 500.000₫, không tính hàng flash sale |
-| `GIAM50K`  | Giảm 50.000₫, đơn từ 800.000₫, không tính hàng flash sale              |
-| `FREESHIP` | Miễn phí giao hàng, mỗi tài khoản 3 lần                                |
-| `HETHAN`   | Đã hết hạn, để xem báo lỗi                                             |
-| `HETLUOT`  | Đã hết lượt, để xem báo lỗi                                            |
+| Mã         | Tác dụng                                                                         |
+| ---------- | -------------------------------------------------------------------------------- |
+| `CHAOBAN`  | Giảm 10%, tối đa 100.000₫, đơn từ 500.000₫, không tính hàng flash sale           |
+| `GIAM50K`  | Giảm 50.000₫, đơn từ 800.000₫, không tính hàng flash sale                        |
+| `FREESHIP` | Miễn phí giao hàng, mỗi tài khoản 3 lần, không trừ lượt khi đơn đã được miễn phí |
+| `HETHAN`   | Đã hết hạn, để xem báo lỗi                                                       |
+| `HETLUOT`  | Đã hết lượt, để xem báo lỗi                                                      |
 
 Các tài khoản này chỉ dành cho máy của bạn. Đừng seed vào database của cửa hàng thật.
 
