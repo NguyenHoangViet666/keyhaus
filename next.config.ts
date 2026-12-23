@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+import { headerRules } from "./src/lib/security-headers";
+
 // Room for one image plus the rest of the form. Every Server Action accepts
 // bodies of this size, so it stays close to what an upload really needs. A
 // missing or wrong UPLOAD_MAX_MB is reported by src/lib/env.ts.
@@ -15,6 +17,13 @@ const nextConfig: NextConfig = {
     // app (seed, SQL, scheduled banners).
     catalog: { stale: 300, revalidate: 300, expire: 86_400 },
   },
+  poweredByHeader: false,
+  headers: () =>
+    headerRules({
+      dev: process.env.NODE_ENV !== "production",
+      appUrl: process.env.APP_URL,
+      vnpayUrl: process.env.VNPAY_URL,
+    }),
   experimental: {
     serverActions: { bodySizeLimit: bodyLimit },
     // proxy.ts sees admin requests first and buffers their body.
