@@ -377,3 +377,8 @@
 ## 2026-12-24: Phase 10, chạy lại README từ clone mới
 - Chạy trong một compose project riêng (`keyhaus-verify`, MySQL ở cổng 3406, volume mới) để không xóa volume đang dùng. Khác README đúng một chỗ: cổng trong ba dòng `DATABASE_URL*`.
 - Đã chạy: `docker compose up`, `npm install`, migrate, seed, dev, build, start, check, test:int, test:e2e, coverage, jobs, db:reset, db:generate, format. Không thử `npx playwright install` (máy này có sẵn trình duyệt), `db:studio` và `db:import-wards` (lệnh này có test tích hợp).
+
+## 2026-12-24: Merge vào `main` sau Phase 10
+- Bối cảnh: người dùng nhắn "xong phase 10 thì merge luôn nhé bro" khi Phase 10 đang chạy.
+- Quyết định: bốn cổng xanh thì fast-forward `main` lên bản Phase 10. Chỉ fast-forward, không force, không tạo PR, không push tag.
+- Hệ quả: `main` có Phase 0–10. Kết quả soát cuối (Bước 3) làm trên `claude/keyhaus-build`, gộp tiếp khi người dùng đồng ý.
