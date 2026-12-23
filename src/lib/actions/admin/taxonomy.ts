@@ -12,11 +12,8 @@ import {
 } from "@/lib/admin/taxonomy";
 import { ADMIN_ONLY } from "@/lib/auth/types";
 import { CATALOG_TAG } from "@/lib/data/cache-tags";
-import {
-  brandSchema,
-  categorySchema,
-  recordIdSchema,
-} from "@/lib/validation/admin/products";
+import { brandSchema, categorySchema } from "@/lib/validation/admin/products";
+import { recordIdSchema } from "@/lib/validation/admin/common";
 
 export async function saveCategoryAction(
   _previous: FormState,

@@ -18,6 +18,18 @@ export class Refusal extends Error {
 export const fieldRefusal = (field: string, message: string): Refusal =>
   new Refusal(message, { [field]: [message] });
 
+/** One refusal out of `{ field: message }`; null when there is no problem. */
+export function problemRefusal(
+  problems: Readonly<Record<string, string | undefined>>,
+): Refusal | null {
+  const fieldErrors: Record<string, string[]> = {};
+  for (const [field, message] of Object.entries(problems)) {
+    if (message) fieldErrors[field] = [message];
+  }
+  const [first] = Object.values(fieldErrors).flat();
+  return first ? new Refusal(first, fieldErrors) : null;
+}
+
 /**
  * Services look for a taken name first and say which field it is. Two people
  * saving the same one in the same moment still meet at the unique index.

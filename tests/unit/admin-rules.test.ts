@@ -17,7 +17,7 @@ import {
   RETURN_STATUSES,
   type OrderStatus,
 } from "@/lib/domain/enums";
-import { flashSalePhase, windowsOverlap } from "@/lib/domain/flash-sale";
+import { flashItemProblems, windowsOverlap } from "@/lib/domain/flash-sale";
 import { nextStatuses, ORDER_STEP_LABELS } from "@/lib/domain/order-status";
 import { refundsDue } from "@/lib/domain/payments";
 import { staffChangeProblem } from "@/lib/domain/people-admin";
@@ -29,6 +29,7 @@ import {
   revenueStart,
   sumLastDays,
 } from "@/lib/domain/revenue";
+import { phaseOf } from "@/lib/domain/schedule";
 import { slugify } from "@/lib/domain/text";
 import {
   missingCombinations,
@@ -324,10 +325,22 @@ describe("flash sales", () => {
 
   it("knows its phase", () => {
     const sale = { startsAt: 10, endsAt: 20, isActive: true };
-    expect(flashSalePhase(sale, 9)).toBe("upcoming");
-    expect(flashSalePhase(sale, 10)).toBe("running");
-    expect(flashSalePhase(sale, 20)).toBe("ended");
-    expect(flashSalePhase({ ...sale, isActive: false }, 15)).toBe("off");
+    expect(phaseOf(sale, 9)).toBe("upcoming");
+    expect(phaseOf(sale, 10)).toBe("running");
+    expect(phaseOf(sale, 20)).toBe("ended");
+    expect(phaseOf({ ...sale, isActive: false }, 15)).toBe("off");
+    // A banner may have no window at all.
+    const open = { startsAt: null, endsAt: null, isActive: true };
+    expect(phaseOf(open, 15)).toBe("running");
+    expect(phaseOf({ ...open, isActive: false }, 15)).toBe("off");
+  });
+
+  it("sells below the normal price, and never fewer units than sold", () => {
+    const item = { price: 100, salePrice: 90, quota: 5, sold: 5 };
+    expect(flashItemProblems(item)).toEqual({});
+    expect(
+      Object.keys(flashItemProblems({ ...item, salePrice: 100, quota: 4 })),
+    ).toEqual(["salePrice", "quota"]);
   });
 });
 

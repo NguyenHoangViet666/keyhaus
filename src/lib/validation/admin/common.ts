@@ -2,12 +2,16 @@ import { z } from "zod";
 
 import { fromVnInput } from "@/lib/domain/datetime";
 
+import { lineSchema } from "../common";
+
 /** Building blocks of the admin forms: every value arrives as text. */
 
 export const formId = z
   .string({ error: "Thiếu mã bản ghi" })
   .regex(/^[1-9]\d{0,14}$/, "Mã bản ghi không hợp lệ")
   .transform(Number);
+
+export const recordIdSchema = z.object({ id: formId });
 
 /** Empty text counts as "not filled in". */
 export const blankToNull = <S extends z.ZodType<unknown, string>>(schema: S) =>
@@ -67,6 +71,25 @@ export const formDelta = (what: string, max: number) =>
           `Tối đa ${max.toLocaleString("vi-VN")} mỗi lần`,
         ),
     );
+
+export const tooLong = (max: number) =>
+  `Tối đa ${max.toLocaleString("vi-VN")} ký tự`;
+
+/** One line of text that has to be there. */
+export const line = (empty: string, max: number) =>
+  lineSchema(empty, max, tooLong(max));
+
+/** One line of text; "" when it was left empty. */
+export const optionalLine = (max: number) =>
+  z
+    .string()
+    .optional()
+    .transform((value) => (value ?? "").trim().replace(/\s+/g, " "))
+    .pipe(z.string().max(max, tooLong(max)));
+
+/** The same, but null when it was left empty. */
+export const nullableLine = (max: number) =>
+  optionalLine(max).transform((value) => (value === "" ? null : value));
 
 /** Text of several lines that has to be there. */
 export const formText = (what: string, max: number) =>

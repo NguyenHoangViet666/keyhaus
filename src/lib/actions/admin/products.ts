@@ -29,10 +29,10 @@ import {
   importFileSchema,
   productSchema,
   productStatusSchema,
-  recordIdSchema,
   variantIdentity,
   type ProductInput,
 } from "@/lib/validation/admin/products";
+import { recordIdSchema } from "@/lib/validation/admin/common";
 
 const PATH = "/admin/products";
 

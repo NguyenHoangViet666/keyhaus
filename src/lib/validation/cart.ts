@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { normalizeCouponCode } from "@/lib/domain/coupon";
+import { COUPON_CODE_PATTERN, normalizeCouponCode } from "@/lib/domain/coupon";
 import { MAX_QUANTITY_PER_LINE } from "@/lib/domain/stock";
 
 import { idSchema } from "./shop";
@@ -39,7 +39,7 @@ export const couponCodeSchema = z
       .string()
       .min(1, "Nhập mã giảm giá")
       .max(40, UNKNOWN_CODE)
-      .regex(/^[A-Z0-9_-]*$/, UNKNOWN_CODE),
+      .regex(COUPON_CODE_PATTERN, UNKNOWN_CODE),
   );
 
 export const couponFormSchema = z.object({ code: couponCodeSchema });

@@ -15,29 +15,13 @@ import {
   variantName,
 } from "@/lib/domain/variant-matrix";
 
-import { lineSchema } from "../common";
-import { formId } from "./common";
+import { formId, line, nullableLine, optionalLine, tooLong } from "./common";
 
 /**
  * The product form sends one JSON value: lists of variants, images and specs
  * do not fit form fields. Error paths ("variants.2.price") point back at the
  * inputs. Numbers arrive as the text that was typed.
  */
-
-const tooLong = (max: number) => `Tối đa ${max.toLocaleString("vi-VN")} ký tự`;
-
-const line = (empty: string, max: number) =>
-  lineSchema(empty, max, tooLong(max));
-
-const optionalLine = (max: number) =>
-  z
-    .string()
-    .optional()
-    .transform((value) => (value ?? "").trim().replace(/\s+/g, " "))
-    .pipe(z.string().max(max, tooLong(max)));
-
-const nullableLine = (max: number) =>
-  optionalLine(max).transform((value) => (value === "" ? null : value));
 
 const amount = (empty: string, { min, max }: { min: number; max: number }) =>
   z
@@ -208,8 +192,6 @@ export const productStatusSchema = z.object({
   id: formId,
   status: z.enum(PRODUCT_STATUSES, { error: "Chọn trạng thái" }),
 });
-
-export const recordIdSchema = z.object({ id: formId });
 
 export const importFileSchema = z.object({
   file: z

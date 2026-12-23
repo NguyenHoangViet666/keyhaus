@@ -48,6 +48,9 @@ export type CouponContext = {
   excludedSubtotal?: number;
 };
 
+/** What a code may look like, in the cart and in the admin. */
+export const COUPON_CODE_PATTERN = /^[A-Z0-9_-]+$/;
+
 /** " chaoban " -> "CHAOBAN" */
 export const normalizeCouponCode = (raw: string): string =>
   raw.trim().toUpperCase();
@@ -118,4 +121,64 @@ export function couponDiscount(
     case "free_shipping":
       return 0;
   }
+}
+
+/** Highest percentage a coupon may take off (PLAN 5.3). */
+export const MAX_COUPON_PERCENT = 90;
+
+/** What an admin fills in. */
+export type CouponDraft = Pick<
+  CouponTerms,
+  "type" | "maxDiscount" | "startsAt" | "endsAt" | "usageLimit" | "usedCount"
+> & { value: number | null };
+
+/** What is wrong with a coupon somebody wants to save, by form field. */
+export function couponProblems(
+  coupon: CouponDraft,
+): Partial<Record<"value" | "maxDiscount" | "endsAt" | "usageLimit", string>> {
+  const { type, value, usageLimit, usedCount } = coupon;
+  const problems: ReturnType<typeof couponProblems> = {};
+  if (type === "percent") {
+    if (value === null || value < 1 || value > MAX_COUPON_PERCENT) {
+      problems.value = `Nhập phần trăm từ 1 đến ${MAX_COUPON_PERCENT}`;
+    }
+  } else if (type === "fixed" && (value === null || value < 1000)) {
+    problems.value = "Nhập số tiền giảm, từ 1.000 trở lên";
+  }
+  if (coupon.endsAt <= coupon.startsAt) {
+    problems.endsAt = "Phải sau lúc bắt đầu";
+  }
+  if (usageLimit !== null && usageLimit < usedCount) {
+    problems.usageLimit = `Đã dùng ${usedCount} lượt. Muốn dừng thì tắt mã`;
+  }
+  return problems;
+}
+
+/** Drops the numbers a type of coupon does not use. */
+export const couponAmounts = ({
+  type,
+  value,
+  maxDiscount,
+}: Pick<CouponDraft, "type" | "value" | "maxDiscount">) => ({
+  value: type === "free_shipping" ? 0 : (value ?? 0),
+  maxDiscount: type === "percent" ? maxDiscount : null,
+});
+
+export const COUPON_TYPE_LABELS: Record<CouponType, string> = {
+  percent: "Giảm theo phần trăm",
+  fixed: "Giảm số tiền cố định",
+  free_shipping: "Miễn phí giao hàng",
+};
+
+/** "Giảm 10%, tối đa 100.000₫" */
+export function describeCoupon({
+  type,
+  value,
+  maxDiscount,
+}: Pick<CouponTerms, "type" | "value" | "maxDiscount">): string {
+  if (type === "free_shipping") return "Miễn phí giao hàng";
+  if (type === "fixed") return `Giảm ${formatVnd(value)}`;
+  return maxDiscount === null
+    ? `Giảm ${value}%`
+    : `Giảm ${value}%, tối đa ${formatVnd(maxDiscount)}`;
 }
