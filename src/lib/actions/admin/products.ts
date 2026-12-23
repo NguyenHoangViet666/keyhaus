@@ -139,9 +139,9 @@ export async function setProductStatusAction(
       input: formObject(formData),
     },
     async (input, actor) => {
-      await setProductStatus(actor, input, new Date());
+      const mailIds = await setProductStatus(actor, input, new Date());
       updateTag(CATALOG_TAG);
-      updateTag(productTag(input.id));
+      publishFromAction({ productIds: [input.id], mailIds });
       return {
         data: undefined,
         message: `Đã chuyển sang ${PRODUCT_STATUS_LABELS[input.status]}.`,

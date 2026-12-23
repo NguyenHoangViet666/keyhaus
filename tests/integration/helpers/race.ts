@@ -2,14 +2,18 @@ import type { RowDataPacket } from "mysql2/promise";
 
 import { pool } from "@/lib/db/client";
 
+type Statement = { sql: string; params: unknown[] };
+
 /**
  * Makes calls overlap for sure instead of hoping for it. A separate
  * connection locks a row they all need; the calls start and run until every
  * one of them is stuck on it; then the row is released and MySQL decides.
+ * `changes` are what the holder of the lock writes just before it lets go.
  */
 export async function raceFor<T>(
-  lock: { sql: string; params: unknown[] },
+  lock: Statement,
   calls: ReadonlyArray<() => Promise<T>>,
+  changes: ReadonlyArray<Statement> = [],
 ): Promise<PromiseSettledResult<T>[]> {
   const holder = await pool.getConnection();
   try {
@@ -31,6 +35,7 @@ export async function raceFor<T>(
       steady = Number(rows[0]?.waiting) >= calls.length ? steady + 1 : 0;
       await new Promise((resolve) => setTimeout(resolve, 5));
     }
+    for (const { sql, params } of changes) await holder.query(sql, params);
     await holder.commit();
     return await running;
   } finally {

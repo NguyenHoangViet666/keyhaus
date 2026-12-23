@@ -1,6 +1,16 @@
 import "server-only";
 
-import { and, asc, count, eq, inArray, ne, notInArray, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  eq,
+  gt,
+  inArray,
+  ne,
+  notInArray,
+  sql,
+} from "drizzle-orm";
 
 import { audit, type AdminActor } from "@/lib/audit";
 import {
@@ -30,6 +40,7 @@ import { priceUnderFlashSale } from "@/lib/domain/flash-sale";
 import { PRODUCT_STATUS_LABELS } from "@/lib/domain/product-rules";
 import { normalize } from "@/lib/domain/text";
 import { optionNamesKey, optionsKey } from "@/lib/domain/variant-matrix";
+import { queueBackInStockMails } from "@/lib/inventory/back-in-stock";
 import { changeStock } from "@/lib/inventory/movements";
 import { lockVariants, ORDER_TX } from "@/lib/orders/locks";
 
@@ -171,12 +182,23 @@ export async function writeProduct(
   );
   Object.assign(changes, stock.changes);
   await refreshDerived(tx, [productId], now);
+  // Stock that came in while the product or a variant was off the shelf told
+  // nobody, so whoever still waits hears of it now that it is for sale.
+  const inStock = await tx
+    .select({ id: variants.id })
+    .from(variants)
+    .where(and(eq(variants.productId, productId), gt(variants.stock, 0)));
+  const mailIds = await queueBackInStockMails(
+    tx,
+    inStock.map((row) => row.id),
+    now,
+  );
 
   return {
     id: productId,
     created: before === null,
     changes,
-    mailIds: stock.mailIds,
+    mailIds: [...stock.mailIds, ...mailIds],
   };
 }
 
@@ -234,12 +256,12 @@ export const auditProduct = (
     now,
   );
 
-/** Takes a product off the shelf, or puts it back. */
+/** Takes a product off the shelf, or puts it back. Returns mails to deliver. */
 export function setProductStatus(
   actor: AdminActor,
   input: { id: number; status: ProductStatus },
   now: Date,
-): Promise<void> {
+): Promise<number[]> {
   return withTransaction(async (tx) => {
     const saved = await writeProduct(
       tx,
@@ -257,6 +279,7 @@ export function setProductStatus(
         now,
       );
     }
+    return saved.mailIds;
   }, ORDER_TX);
 }
 

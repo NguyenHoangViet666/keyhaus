@@ -308,7 +308,7 @@
 
 ## 2026-12-23: Phase 8, kho
 - Form gửi số chênh lệch chứ không gửi số tồn mới, nên hai người cùng nhập kho không ghi đè nhau. Nhập hàng phải là số dương, điều chỉnh phải có ghi chú.
-- Thư "có hàng lại" gửi mỗi khi tồn đi từ 0 lên trên 0, bất kể vì nhập kho, import, hủy đơn hay hàng trả.
+- Thư "có hàng lại" gửi mỗi khi tồn đi từ 0 lên trên 0, bất kể vì nhập kho, import, hủy đơn hay hàng trả. Sau soát cuối (N2): lưu sản phẩm (form, nút trạng thái, import) cũng gửi cho ai còn chờ một biến thể đang bán và còn hàng, vì hàng nhập trong lúc ngừng bán thì chưa báo ai. `notified_at` giữ cho mỗi yêu cầu chỉ có một thư.
 
 ## 2026-12-23: Phase 8, coupon, banner, flash sale
 - Coupon đã có người dùng thì không đổi mã và không xóa được, chỉ tắt; tổng lượt không đặt thấp hơn số đã dùng. Giảm phần trăm tối đa 90%.

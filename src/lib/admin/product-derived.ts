@@ -17,7 +17,7 @@ import { buildSearchText } from "@/lib/domain/text";
 /**
  * Columns of `products` that are computed from other tables: the search text
  * (PLAN 6.12) and the price range. Call it in the transaction that changed a
- * name, an attribute, an option or a price.
+ * name, an attribute, an option or a price, READ COMMITTED (`ORDER_TX`).
  */
 export async function refreshDerived(
   tx: Tx,
@@ -26,6 +26,14 @@ export async function refreshDerived(
 ): Promise<void> {
   if (productIds.length === 0) return;
   const ids = [...productIds];
+  // Lowest id first. A price that is being saved right now is read once it is
+  // there; without the lock its range would be overwritten with the old one.
+  await tx
+    .select({ id: products.id })
+    .from(products)
+    .where(inArray(products.id, ids))
+    .orderBy(asc(products.id))
+    .for("update");
   const parent = alias(categories, "parent");
   const rows = await tx
     .select({

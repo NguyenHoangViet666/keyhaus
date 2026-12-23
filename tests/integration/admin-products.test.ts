@@ -42,6 +42,7 @@ import {
   signInAs,
 } from "./helpers/admin";
 import { form, nextCacheMock, resetBrowsers } from "./helpers/next-request";
+import { raceFor } from "./helpers/race";
 import {
   addFlashSale,
   booksOutOfBalance,
@@ -467,6 +468,114 @@ describe("saving a product", () => {
   });
 });
 
+describe("back in stock when something is sold again", () => {
+  /** A sold-out variant somebody waits for; restocked while it is hidden. */
+  async function waitFor(email: string, stock: number) {
+    const target = shop[3]!;
+    await query("UPDATE products SET status = 'active' WHERE id = ?", [
+      target.productId,
+    ]);
+    await setVariant(target.id, { stock: 0, is_active: 1 });
+    await query("DELETE FROM stock_subscriptions");
+    await query(
+      "INSERT INTO stock_subscriptions (variant_id, email) VALUES (?, ?)",
+      [target.id, email],
+    );
+    const payload = await payloadFor(target.productId);
+    return {
+      target,
+      payload,
+      restock: () => setVariant(target.id, { stock }),
+      mailId: await lastMailId(),
+    };
+  }
+  const status = (id: number, value: string) =>
+    setProductStatusAction(null, form({ id: String(id), status: value }));
+  const told = (mailId: number) =>
+    mailsSince(mailId).then((mails) => mails.map((mail) => mail.to));
+
+  it("tells whoever waits when the product is switched on again, once", async () => {
+    const { target, mailId, restock } = await waitFor(
+      "bat-lai@example.com",
+      20,
+    );
+    await status(target.productId, "archived");
+    await restock();
+    expect(await told(mailId)).toEqual([]);
+    expect(await status(target.productId, "active")).toMatchObject({
+      ok: true,
+    });
+    expect(await told(mailId)).toEqual(["bat-lai@example.com"]);
+
+    await status(target.productId, "archived");
+    await status(target.productId, "active");
+    expect(await told(mailId)).toHaveLength(1);
+  });
+
+  it("says nothing when it is switched on without stock", async () => {
+    const { target, mailId } = await waitFor("chua-co@example.com", 0);
+    await status(target.productId, "archived");
+    await status(target.productId, "active");
+    expect(await told(mailId)).toEqual([]);
+    expect(
+      await scalar(
+        "SELECT COUNT(*) FROM stock_subscriptions WHERE notified_at IS NULL",
+      ),
+    ).toBe(1);
+  });
+
+  it("tells them when the form switches the variant on again", async () => {
+    const { target, payload, mailId, restock } = await waitFor(
+      "bien-the@example.com",
+      5,
+    );
+    const withVariant = (isActive: boolean): ProductPayload => ({
+      ...payload,
+      variants: [
+        // One more on sale, so that the product may stay active.
+        ...payload.variants.map((variant) =>
+          variant.id === target.id
+            ? { ...variant, isActive }
+            : { ...variant, isActive: true },
+        ),
+      ],
+    });
+    expect(payload.variants.length).toBeGreaterThan(1);
+    await mustSave(withVariant(false));
+    await restock();
+    // Another edit while it is off is not a reason either.
+    await mustSave({ ...withVariant(false), shortDescription: "Khác" });
+    expect(await told(mailId)).toEqual([]);
+    await mustSave(withVariant(true));
+    expect(await told(mailId)).toEqual(["bien-the@example.com"]);
+  });
+
+  it("tells them when a CSV puts the product back on sale", async () => {
+    const { target, payload, mailId, restock } = await waitFor(
+      "nhap-file@example.com",
+      7,
+    );
+    await status(target.productId, "archived");
+    await restock();
+    const sku = payload.variants.find((row) => row.id === target.id)?.sku;
+    const data = new FormData();
+    data.set(
+      "file",
+      new File(
+        [
+          `product_slug,sku,price,status,stock\n${payload.slug},${sku},450000,active,9`,
+        ],
+        "san-pham.csv",
+      ),
+    );
+    expect(await confirmImportAction(null, data)).toMatchObject({
+      ok: true,
+      data: { done: true },
+    });
+    expect(await told(mailId)).toEqual(["nhap-file@example.com"]);
+  });
+});
+
 describe("images", () => {
   const upload = (bytes: Uint8Array<ArrayBuffer>, name = "anh.png") => {
     const data = new FormData();
@@ -701,6 +810,84 @@ describe("categories and brands", () => {
     expect(
       await deleteBrandAction(null, form({ id: String(row?.brandId) })),
     ).toMatchObject({ ok: false });
+  });
+
+  it("keeps the new price range when a price is saved during a rename", async () => {
+    const productId = shop[2]!.productId;
+    const [row] = await query<{
+      brandId: number;
+      brand: string;
+      brandSlug: string;
+      categoryId: number;
+      category: string;
+      categorySlug: string;
+      parentId: number | null;
+    }>(
+      `SELECT b.id AS brandId, b.name AS brand, b.slug AS brandSlug,
+          c.id AS categoryId, c.name AS category, c.slug AS categorySlug,
+          c.parent_id AS parentId
+        FROM products p JOIN brands b ON b.id = p.brand_id
+          JOIN categories c ON c.id = p.category_id WHERE p.id = ?`,
+      [productId],
+    );
+    if (!row) throw new Error("no product");
+    const renames = {
+      brand: () =>
+        saveBrandAction(
+          null,
+          form({
+            id: String(row.brandId),
+            name: `${row.brand} Mới`,
+            slug: row.brandSlug,
+          }),
+        ),
+      category: () =>
+        saveCategoryAction(
+          null,
+          form({
+            id: String(row.categoryId),
+            name: `${row.category} Mới`,
+            slug: row.categorySlug,
+            parentId: row.parentId === null ? "" : String(row.parentId),
+            sort: "1",
+            isActive: "on",
+          }),
+        ),
+    };
+    let price = 77_000;
+    for (const [what, rename] of Object.entries(renames)) {
+      price += 1_000;
+      // Somebody saves the price while the rename waits for the product.
+      const [result] = await raceFor(
+        {
+          sql: "SELECT id FROM products WHERE id = ? FOR UPDATE",
+          params: [productId],
+        },
+        [rename],
+        [
+          {
+            sql: "UPDATE variants SET price = ? WHERE product_id = ?",
+            params: [price, productId],
+          },
+          {
+            sql: "UPDATE products SET min_price = ?, max_price = ? WHERE id = ?",
+            params: [price, price, productId],
+          },
+        ],
+      );
+      expect(result, what).toMatchObject({
+        status: "fulfilled",
+        value: { ok: true },
+      });
+      const [range] = await query(
+        "SELECT min_price, max_price FROM products WHERE id = ?",
+        [productId],
+      );
+      expect({ what, range }).toEqual({
+        what,
+        range: { min_price: price, max_price: price },
+      });
+    }
   });
 
   it("takes a brand logo only from our uploads", async () => {

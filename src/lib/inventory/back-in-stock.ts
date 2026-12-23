@@ -10,8 +10,9 @@ import { queueMail } from "@/lib/mail/transport";
 
 /**
  * Mails everybody who asked to hear about these variants, once (PLAN 6.7).
- * Call it, in the same transaction, for variants whose stock went from 0 to
- * more than 0. Requests for a variant that is not on sale keep waiting.
+ * Call it in the transaction that makes them available: stock goes from 0 to
+ * more than 0, or a variant with stock is put on sale again. Requests for a
+ * variant that is not on sale keep waiting for the latter.
  * Returns the outbox ids to deliver after the commit.
  */
 export async function queueBackInStockMails(
