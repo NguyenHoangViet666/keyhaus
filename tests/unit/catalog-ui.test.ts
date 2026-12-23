@@ -23,8 +23,12 @@ describe("timeLeft", () => {
 });
 
 describe("slugParams", () => {
-  it("maps slugs, and gives a placeholder when there are none", () => {
-    expect(slugParams(["a", "b"])).toEqual([{ slug: "a" }, { slug: "b" }]);
+  it("puts the placeholder first, also when there are no slugs", () => {
+    expect(slugParams(["a", "b"])).toEqual([
+      { slug: PLACEHOLDER_SLUG },
+      { slug: "a" },
+      { slug: "b" },
+    ]);
     expect(slugParams([])).toEqual([{ slug: PLACEHOLDER_SLUG }]);
   });
 });
