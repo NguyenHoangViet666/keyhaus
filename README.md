@@ -108,7 +108,7 @@ Mọi biến môi trường được giải thích trong `.env.example`.
 | `npm run check`                         | Kiểm tra kiểu, lint, unit test                               |
 | `npm run test`                          | Unit test: logic thuần, không cần database                   |
 | `npm run test:int`                      | Integration test trên database `keyhaus_test`, khoảng 4 phút |
-| `npm run test:e2e`                      | Playwright trên bản production                               |
+| `npm run test:e2e`                      | Playwright trên bản production, khoảng 3 phút                |
 | `npm run db:migrate`                    | Áp dụng migration trong `drizzle/`                           |
 | `npm run db:generate`                   | Tạo migration mới từ schema                                  |
 | `npm run db:seed`, `npm run db:reset`   | Nạp dữ liệu mẫu, làm lại từ đầu                              |
@@ -123,13 +123,13 @@ Mọi biến môi trường được giải thích trong `.env.example`.
 npx vitest run --project unit --coverage --coverage.include='src/lib/domain/**'
 ```
 
-Lần đầu chạy `npm run test:e2e` cần tải trình duyệt: `npx playwright install chromium`.
+Lần đầu chạy `npm run test:e2e` cần tải trình duyệt: `npx playwright install chromium`. Phần còn lại lệnh này tự làm: tạo database `keyhaus_e2e` nếu chưa có, xóa và nạp lại dữ liệu mẫu trong đó, build vào `.next-e2e`, mở app ở cổng 3210, chạy test rồi tắt app. Dữ liệu của `npm run dev` và bản build của `npm run start` không bị đụng tới. Cổng 3210 đang có chương trình khác dùng thì đặt `E2E_PORT`.
 
 ## Cấu trúc thư mục
 
 ```text
 drizzle/              migration SQL
-docker/               script tạo database test
+docker/               script tạo database cho integration test và E2E
 public/seed/          ảnh SVG do script seed vẽ ra
 scripts/              seed, reset, jobs, nhập xã phường
 storage/uploads/      ảnh admin tải lên, không nằm trong git

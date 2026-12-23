@@ -8,7 +8,18 @@ import { headerRules } from "./src/lib/security-headers";
 const uploadMb = Math.min(20, Number(process.env.UPLOAD_MAX_MB) || 2);
 const bodyLimit = `${Math.ceil(uploadMb) + 1}mb` as const;
 
+// `npm run test:e2e` builds against a database of its own. Pages of that shop
+// must not end up in the build that `npm run start` serves.
+const e2eBuild: NextConfig =
+  process.env.E2E_BUILD === "1"
+    ? {
+        distDir: ".next-e2e",
+        typescript: { tsconfigPath: "tsconfig.e2e.json" },
+      }
+    : {};
+
 const nextConfig: NextConfig = {
+  ...e2eBuild,
   cacheComponents: true,
   partialPrefetching: true,
   cacheLife: {

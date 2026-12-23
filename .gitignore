@@ -21,6 +21,7 @@ node_modules/
 # next.js
 /.next/
 .next/
+/.next-e2e/
 /out/
 
 # production

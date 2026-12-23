@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  assertE2eDatabase,
   assertResettableDatabase,
   assertTestDatabase,
   databaseNameFromUrl,
@@ -66,6 +67,23 @@ describe("assertTestDatabase", () => {
       undefined,
     ]) {
       expect(() => assertTestDatabase(name)).toThrow(UnsafeDatabaseResetError);
+    }
+  });
+});
+
+describe("assertE2eDatabase", () => {
+  it("only accepts keyhaus*_e2e databases", () => {
+    expect(() => assertE2eDatabase("keyhaus_e2e")).not.toThrow();
+    expect(() => assertE2eDatabase("keyhaus_ci_e2e")).not.toThrow();
+    for (const name of [
+      "keyhaus",
+      "keyhaus_test",
+      "e2e",
+      "shop_e2e",
+      null,
+      undefined,
+    ]) {
+      expect(() => assertE2eDatabase(name)).toThrow(UnsafeDatabaseResetError);
     }
   });
 });

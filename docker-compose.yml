@@ -16,7 +16,7 @@ services:
       - "3306:3306"
     volumes:
       - mysql-data:/var/lib/mysql
-      # Runs once on an empty volume: creates keyhaus_test for integration tests.
+      # Runs once on an empty volume: creates the databases the tests use.
       - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       # Over TCP on purpose: the entrypoint's temporary init server is socket-only,

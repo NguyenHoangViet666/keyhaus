@@ -49,6 +49,20 @@ export function assertTestDatabase(
   }
 }
 
+/**
+ * E2E runs wipe and seed their database on every start, so it must be one
+ * whose name ends in `_e2e`: never the shop data of `npm run dev`.
+ */
+export function assertE2eDatabase(
+  databaseName: string | null | undefined,
+): asserts databaseName is string {
+  if (!databaseName || !/^keyhaus(?:_[a-z0-9_]+)?_e2e$/.test(databaseName)) {
+    throw new UnsafeDatabaseResetError(
+      `E2E tests must run against a keyhaus*_e2e database, got "${databaseName ?? "(none)"}".`,
+    );
+  }
+}
+
 /** Database name from a `mysql://user:pass@host:port/name?…` URL. */
 export function databaseNameFromUrl(url: string): string | null {
   const name = decodeURIComponent(new URL(url).pathname.replace(/^\//, ""));

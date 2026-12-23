@@ -354,3 +354,22 @@
 
 ## 2026-12-23: Phase 9, chính tả
 - Giao diện trước đó lẫn "xoá/xóa", "khoá/khóa", "hoá/hóa". Thống nhất "xóa, khóa, hóa, hủy, tùy" trong mọi câu người dùng đọc, thư và script. Hai test tích hợp so đúng câu chữ đổi theo chữ mới, điều kiện kiểm giữ nguyên.
+
+## 2026-12-24: Phase 10, E2E có shop riêng
+- Bối cảnh: E2E cần dữ liệu mẫu còn mới (flash sale chỉ mở 6 giờ), còn database `keyhaus` và bản build `.next` là của người đang dùng máy.
+- Quyết định: `npm run test:e2e` tự bật `scripts/e2e-server.ts`: xóa rồi seed `keyhaus_e2e`, `next build` vào `.next-e2e`, `next start` ở cổng 3210. `E2E_BUILD=1` đổi `distDir` và dùng `tsconfig.e2e.json`; Next tự sửa `tsconfig.json` khi `distDir` khác mặc định, nhưng bỏ qua file có `extends`.
+- Chạy trong `webServer` của Playwright chứ không trong `globalSetup`, vì Playwright bật `webServer` trước và build đọc database.
+- Volume MySQL mới có sẵn `keyhaus_e2e` nhờ `docker/mysql/init/02-create-e2e-database.sql`. Volume cũ thiếu thì script chạy đúng file đó bằng tài khoản root của `docker-compose.yml`, chỉ khi MySQL ở `localhost`. File không có `FLUSH PRIVILEGES`: lệnh này xóa cache đăng nhập của MySQL, app đang chạy sẽ không kết nối lại được cho tới khi có người đăng nhập qua TLS hoặc socket.
+- `assertE2eDatabase` chỉ cho xóa database `keyhaus*_e2e`. `reuseExistingServer: false`: cổng đang bận thì báo lỗi, không dùng nhầm app có database khác. `retries: 0`.
+- Biến môi trường của app khi test đặt cố định trong `tests/e2e/support/config.ts`, SMTP và VNPay để trống, nên `.env` riêng của ai cũng không làm thư gửi đi thật hay đổi số tiền.
+
+## 2026-12-24: Phase 10, nội dung E2E
+- Kịch bản 1 đòi dùng 100 điểm trong khi tài khoản mới có 0 điểm. Admin cộng 150 điểm ở `/admin/users`, không ghi thẳng vào database, nên luồng đó cũng được kiểm.
+- Số tiền trong test tính tay từ dữ liệu mẫu và PLAN 6.2 đến 6.6, phép tính ghi ở đầu mỗi file. Test không lấy số từ trang rồi so lại với chính nó.
+- `/dev/mailbox` trả 404 ở bản production và giữ nguyên như vậy. E2E đọc thư trong `outbox_emails` và kiểm trang này là 404. Việc hộp thư có hiện thư xác nhận đơn được kiểm ở `tests/integration/orders.test.ts` qua đúng hàm đọc của trang.
+- Bấm trước khi trang hydrate (nợ từ Phase 5) đã có test: giữ các file script lại, chọn lọc, chọn biến thể, thêm giỏ, đặt hàng, rồi mới thả. Đã thử tắt `useEarlyChoices`: hai trong ba test đỏ.
+- Mỗi test đỏ nếu console trình duyệt có lỗi (ngoại lệ, hydration, CSP chặn).
+- axe quét các trang chính ở hai kiểu xem: sáng trên desktop, tối trên điện thoại, theo WCAG 2.2 A và AA.
+
+## 2026-12-24: Phase 10, format
+- `npm run format` chưa từng chạy trên 26 file cũ. Đã chạy trong một commit riêng; bản minify của cả 26 file trước và sau giống hệt nhau.
