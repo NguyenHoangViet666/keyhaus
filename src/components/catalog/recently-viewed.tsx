@@ -66,7 +66,7 @@ export function RecentlyViewed({
     <section aria-labelledby="recently-viewed" className={className}>
       <SectionHeading id="recently-viewed" title="Vừa xem" />
       {/* One row that scrolls sideways: up to 12 products, no extra height. */}
-      <ul className="flex snap-x overflow-x-auto">
+      <ul className="relative flex snap-x overflow-x-auto">
         {list.items.map((product) => (
           <li
             key={product.id}

@@ -177,7 +177,7 @@ export function CheckoutPageView({
             Sửa giỏ hàng
           </Link>
         </div>
-        <ul className="flex flex-col border-t border-rule lg:max-h-72 lg:overflow-y-auto">
+        <ul className="relative flex flex-col border-t border-rule lg:max-h-72 lg:overflow-y-auto">
           {cart.lines.map((line) => (
             <SummaryLine key={line.variantId} line={line} />
           ))}

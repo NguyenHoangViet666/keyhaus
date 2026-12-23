@@ -63,7 +63,10 @@ export function Drawer({
               <X aria-hidden />
             </button>
           </div>
-          <div className="flex-1 overflow-y-auto">{children}</div>
+          {/* `relative` keeps sr-only (absolute) texts inside the scroll area. */}
+          <div className="relative min-h-0 flex-1 overflow-y-auto">
+            {children}
+          </div>
           {footer ? (
             <div className="shrink-0 border-t border-rule px-5 py-4">
               {footer}

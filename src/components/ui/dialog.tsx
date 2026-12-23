@@ -86,7 +86,7 @@ export function Dialog({
             ) : null}
           </div>
           {children ? (
-            <div className="overflow-y-auto px-5 py-4 text-sm leading-6">
+            <div className="relative overflow-y-auto px-5 py-4 text-sm leading-6">
               {children}
             </div>
           ) : null}
