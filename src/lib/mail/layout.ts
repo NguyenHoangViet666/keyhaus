@@ -1,5 +1,6 @@
 /**
- * Plain, table-free HTML for transactional mail, plus the matching text part.
+ * Plain HTML for transactional mail, plus the matching text part. The only
+ * table is the list of goods of an order.
  * Colours follow the paper/ink tokens (PLAN 10.2), inline because mail
  * clients drop <style>. Pure: no Next.js, no database.
  */
@@ -16,12 +17,20 @@ export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char] ?? char);
 }
 
+/** All values are plain text, already formatted. */
+export type EmailReceipt = {
+  lines: { name: string; detail: string; amount: string }[];
+  totals: { label: string; amount: string; strong?: boolean }[];
+};
+
 export type EmailContent = {
   /** Inbox preview line. */
   preheader: string;
   heading: string;
   /** Plain-text paragraphs; escaped before going into the HTML. */
   paragraphs: string[];
+  /** Goods and amounts of an order. */
+  receipt?: EmailReceipt;
   action?: { label: string; url: string };
   /** Small print under the action, e.g. "Nếu bạn không yêu cầu...". */
   footnotes?: string[];
@@ -34,6 +43,38 @@ const INK_2 = "#55524A";
 const PAPER = "#F3F0E8";
 const RULE = "#CFC9BA";
 const SIGNAL = "#FF5A1F";
+
+const MONO = "font-family:Consolas,Menlo,monospace;white-space:nowrap";
+
+function receiptHtml({ lines, totals }: EmailReceipt): string {
+  const cell = `padding:10px 0;border-top:1px solid ${RULE};font-size:14px;line-height:20px;color:${INK};vertical-align:top`;
+  const goods = lines.map(
+    (line) => `<tr>
+      <td style="${cell}">${escapeHtml(line.name)}<br><span style="font-size:13px;color:${INK_2}">${escapeHtml(line.detail)}</span></td>
+      <td align="right" style="${cell};padding-left:16px;${MONO}">${escapeHtml(line.amount)}</td>
+    </tr>`,
+  );
+  const sums = totals.map((row, index) => {
+    const border =
+      index === 0 || row.strong ? `border-top:1px solid ${INK};` : "";
+    const weight = row.strong ? "font-weight:700;" : "";
+    const style = `padding:6px 0;${border}${weight}font-size:14px;line-height:20px;color:${INK}`;
+    return `<tr>
+      <td style="${style}">${escapeHtml(row.label)}</td>
+      <td align="right" style="${style};padding-left:16px;${MONO}">${escapeHtml(row.amount)}</td>
+    </tr>`;
+  });
+  return `<table width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:8px 0 24px">
+    ${[...goods, ...sums].join("\n    ")}
+    </table>`;
+}
+
+const receiptText = ({ lines, totals }: EmailReceipt): string[] => [
+  ...lines.map((line) => `- ${line.name} (${line.detail}): ${line.amount}`),
+  "",
+  ...totals.map((row) => `${row.label}: ${row.amount}`),
+  "",
+];
 
 export function renderEmail(content: EmailContent): RenderedEmail {
   const paragraph = (text: string) =>
@@ -58,6 +99,7 @@ export function renderEmail(content: EmailContent): RenderedEmail {
   <div style="border-top:1px solid ${INK};padding-top:24px">
     <h1 style="margin:0 0 16px;font-size:22px;line-height:28px;color:${INK}">${escapeHtml(content.heading)}</h1>
     ${content.paragraphs.map(paragraph).join("\n    ")}
+    ${content.receipt ? receiptHtml(content.receipt) : ""}
     ${action}
   </div>
   <div style="border-top:1px solid ${RULE};margin-top:24px;padding-top:16px">
@@ -72,6 +114,7 @@ export function renderEmail(content: EmailContent): RenderedEmail {
     content.heading,
     "",
     ...content.paragraphs.flatMap((p) => [p, ""]),
+    ...(content.receipt ? receiptText(content.receipt) : []),
     ...(content.action
       ? [`${content.action.label}: ${content.action.url}`, ""]
       : []),

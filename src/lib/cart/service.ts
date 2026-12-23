@@ -11,7 +11,9 @@ import {
   checkChange,
   MAX_CART_LINES,
   mergedQuantity,
+  unitsToReorder,
 } from "@/lib/domain/cart";
+import { reorderProblem } from "@/lib/domain/orders";
 import { resolveVariantPrice } from "@/lib/domain/pricing";
 
 /**
@@ -176,6 +178,77 @@ export function addToCart(
       });
     }
     return { ok: true };
+  }, RETRY);
+}
+
+export type ReorderResult = {
+  /** Units that went into the cart. */
+  added: number;
+  /** One sentence per line that did not fit completely. */
+  problems: string[];
+};
+
+/**
+ * "Mua lại" (PLAN 9, Phase 6): puts the goods of an old order into the cart
+ * as far as they are still sold and in stock, at today's price.
+ */
+export function addAgain(
+  owner: CartOwner,
+  items: ReadonlyArray<{
+    variantId: number;
+    productName: string;
+    variantName: string;
+    quantity: number;
+  }>,
+  now: Date,
+): Promise<ReorderResult> {
+  return withTransaction(async (tx) => {
+    const cartId = await openCart(tx, owner, now);
+    const inCart = new Map(
+      (await lockLines(tx, cartId)).map((line) => [
+        line.variantId,
+        line.quantity,
+      ]),
+    );
+    const result: ReorderResult = { added: 0, problems: [] };
+    for (const item of items) {
+      const { variantId, quantity: wanted } = item;
+      const variant = await findOnSale(tx, variantId, now);
+      const current = inCart.get(variantId) ?? 0;
+      const cartFull = current === 0 && inCart.size >= MAX_CART_LINES;
+      const stock = variant?.stock ?? 0;
+      const added =
+        variant && !cartFull ? unitsToReorder(current, wanted, stock) : 0;
+      if (variant && added > 0) {
+        const quantity = current + added;
+        if (current > 0) {
+          await tx
+            .update(cartItems)
+            .set({ quantity, updatedAt: now })
+            .where(lineOf(cartId, variantId));
+        } else {
+          await tx.insert(cartItems).values({
+            cartId,
+            variantId,
+            quantity,
+            priceSeen: variant.unitPrice,
+            createdAt: now,
+            updatedAt: now,
+          });
+        }
+        inCart.set(variantId, quantity);
+        result.added += added;
+      }
+      const problem = reorderProblem(item, {
+        onSale: variant !== null,
+        stock,
+        cartFull,
+        wanted,
+        added,
+      });
+      if (problem) result.problems.push(problem);
+    }
+    return result;
   }, RETRY);
 }
 

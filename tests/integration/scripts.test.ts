@@ -8,6 +8,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { closeDb } from "@/lib/db/client";
 
+import { createCustomer, order, orderRow, stockOf } from "./helpers/shop";
+import { startSmtp } from "./helpers/smtp";
 import { query, scalar, tableCounts } from "./helpers/test-db";
 
 // The npm scripts themselves (PLAN 3.1, 6.8, 11), run as child processes the
@@ -19,11 +21,11 @@ const SCRIPT_TIMEOUT = 120_000;
 
 type RunResult = { code: number; stdout: string; stderr: string };
 
-async function npmRun(script: string, args: string[] = []): Promise<RunResult> {
+async function npmRun(script: string, args: string[] = [], env: Record<string, string> = {}): Promise<RunResult> {
   try {
     const { stdout, stderr } = await exec("npm", ["run", "--silent", script, "--", ...args], {
       cwd: process.cwd(),
-      env: process.env,
+      env: { ...process.env, ...env },
       timeout: SCRIPT_TIMEOUT,
     });
     return { code: 0, stdout, stderr };
@@ -141,6 +143,89 @@ describe("npm run db:import-wards", () => {
       expect(result.stderr).toContain("chưa ghi gì vào DB");
       expect(result.stderr).toContain("Dòng 3");
       expect(await wards()).toEqual(before);
+    },
+    SCRIPT_TIMEOUT,
+  );
+});
+
+describe("npm run jobs", () => {
+  const report = (cancelled: number, completed: number, sent: number) =>
+    [
+      `Đơn quá hạn thanh toán đã hủy: ${cancelled}`,
+      `Đơn đã giao đủ 7 ngày đã chốt: ${completed}`,
+      "Đơn chưa xử lý được: 0",
+      `Email đã gửi: ${sent}, gửi lỗi: 0`,
+    ].join("\n");
+
+  it(
+    "cancels the overdue order, closes the old one and mails the customer once",
+    async () => {
+      // Whatever the seed left behind is out of the way.
+      expect((await npmRun("jobs")).code).toBe(0);
+      const { userId, email } = await createCustomer();
+      const variantId = await scalar(
+        `SELECT MIN(v.id) FROM variants v JOIN products p ON p.id = v.product_id
+          WHERE v.is_active AND p.status = 'active' AND v.stock > 3`,
+      );
+      const stock = await stockOf(variantId);
+      const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+      const overdue = await order(userId, [[variantId, 1]], { paymentMethod: "vnpay" }, minutesAgo(16));
+      const waiting = await order(userId, [[variantId, 1]], { paymentMethod: "vnpay" }, minutesAgo(5));
+      const old = await order(userId, [[variantId, 1]], {}, minutesAgo(60 * 24 * 9));
+      await query("UPDATE orders SET status = 'delivered', delivered_at = ? WHERE code = ?", [
+        minutesAgo(60 * 24 * 7 + 1),
+        old.order.code,
+      ]);
+      expect(await stockOf(variantId)).toBe(stock - 3);
+
+      const smtp = await startSmtp();
+      try {
+        const env = { SMTP_HOST: "127.0.0.1", SMTP_PORT: String(smtp.port) };
+        // Two at once, as when a slow run meets the next one.
+        const runs = await Promise.all([npmRun("jobs", [], env), npmRun("jobs", [], env)]);
+        expect(runs.map((run) => run.stderr)).toEqual(["", ""]);
+        expect(runs.map((run) => run.code)).toEqual([0, 0]);
+        const again = await npmRun("jobs", [], env);
+        expect(again.stdout.trim()).toBe(report(0, 0, 0));
+
+        expect(smtp.mails).toHaveLength(1);
+        expect(smtp.mails[0]).toContain(`To: ${email}`);
+        expect(smtp.mails[0]).toContain(overdue.order.code);
+      } finally {
+        await smtp.close();
+      }
+
+      expect((await orderRow(overdue.order.code)).status).toBe("cancelled");
+      expect((await orderRow(waiting.order.code)).status).toBe("pending_payment");
+      expect((await orderRow(old.order.code)).status).toBe("completed");
+      expect(await stockOf(variantId)).toBe(stock - 2);
+      expect(
+        await query("SELECT status, error FROM outbox_emails WHERE `to` = ? AND status <> 'dev'", [email]),
+      ).toEqual([{ status: "sent", error: null }]);
+    },
+    SCRIPT_TIMEOUT,
+  );
+
+  it(
+    "marks a mail the server does not take as failed",
+    async () => {
+      const { userId, email } = await createCustomer();
+      const variantId = await scalar(
+        `SELECT MIN(v.id) FROM variants v JOIN products p ON p.id = v.product_id
+          WHERE v.is_active AND p.status = 'active' AND v.stock > 3`,
+      );
+      await order(userId, [[variantId, 1]], { paymentMethod: "vnpay" }, new Date(Date.now() - 16 * 60_000));
+      const smtp = await startSmtp();
+      await smtp.close();
+      const result = await npmRun("jobs", [], { SMTP_HOST: "127.0.0.1", SMTP_PORT: String(smtp.port) });
+      expect(result.stdout).toContain("Đơn quá hạn thanh toán đã hủy: 1");
+      expect(result.stdout).toContain("Email đã gửi: 0, gửi lỗi: 1");
+      const [mail] = await query<{ status: string; error: string }>(
+        "SELECT status, error FROM outbox_emails WHERE `to` = ?",
+        [email],
+      );
+      expect(mail?.status).toBe("failed");
+      expect(mail?.error).toContain("ECONNREFUSED");
     },
     SCRIPT_TIMEOUT,
   );

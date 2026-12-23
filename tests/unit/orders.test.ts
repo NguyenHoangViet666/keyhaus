@@ -8,7 +8,12 @@ import {
   ORDER_CODE_PATTERN,
   orderCode,
 } from "@/lib/domain/order-code";
-import { lineRefusalMessage, quoteText, sumUnits } from "@/lib/domain/orders";
+import {
+  lineRefusalMessage,
+  quoteText,
+  reorderProblem,
+  sumUnits,
+} from "@/lib/domain/orders";
 import {
   computeOrderTotals,
   type OrderItemInput,
@@ -174,6 +179,25 @@ describe("unitsToReorder", () => {
     // The cart may hold more than the stock by now.
     expect(unitsToReorder(5, 1, 2)).toBe(0);
     expect(unitsToReorder(0, 1, 0)).toBe(0);
+  });
+});
+
+describe("reorderProblem", () => {
+  const item = { productName: "Kira 75", variantName: "Đen" };
+  const all = { onSale: true, stock: 5, cartFull: false, wanted: 2, added: 2 };
+
+  it("says nothing when everything went in", () => {
+    expect(reorderProblem(item, all)).toBeNull();
+  });
+
+  it.each([
+    [{ onSale: false, added: 0 }, "Kira 75, Đen: đã ngừng bán"],
+    [{ stock: 0, added: 0 }, "Kira 75, Đen: hết hàng"],
+    [{ cartFull: true, added: 0 }, "Kira 75, Đen: giỏ hàng đã đầy"],
+    [{ added: 0 }, "Kira 75, Đen: trong giỏ đã có số lượng tối đa"],
+    [{ added: 1 }, "Kira 75, Đen: chỉ thêm được 1 trong 2 chiếc"],
+  ])("%o", (change, message) => {
+    expect(reorderProblem(item, { ...all, ...change })).toBe(message);
   });
 });
 

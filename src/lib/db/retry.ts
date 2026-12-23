@@ -8,26 +8,30 @@ export const ER_LOCK_DEADLOCK = 1213;
 
 type ErrorLike = { errno?: unknown; code?: unknown; cause?: unknown };
 
+/** MySQL `ER_DUP_ENTRY`: a unique index already has this value. */
+const ER_DUP_ENTRY = 1062;
+
 /**
- * True when `error` (or anything in its `cause` chain) is a MySQL deadlock.
+ * Whether `error` or anything in its `cause` chain is this MySQL error.
  * Drizzle wraps driver errors in `DrizzleQueryError` with the mysql2 error as
  * `cause`, so the chain has to be walked.
  */
-export function isDeadlockError(error: unknown): boolean {
+function isMysqlError(error: unknown, errno: number, code: string): boolean {
   let current: unknown = error;
   for (let depth = 0; depth < 10 && current; depth += 1) {
     if (typeof current !== "object") return false;
     const candidate = current as ErrorLike;
-    if (
-      candidate.errno === ER_LOCK_DEADLOCK ||
-      candidate.code === "ER_LOCK_DEADLOCK"
-    ) {
-      return true;
-    }
+    if (candidate.errno === errno || candidate.code === code) return true;
     current = candidate.cause;
   }
   return false;
 }
+
+export const isDeadlockError = (error: unknown): boolean =>
+  isMysqlError(error, ER_LOCK_DEADLOCK, "ER_LOCK_DEADLOCK");
+
+export const isDuplicateKeyError = (error: unknown): boolean =>
+  isMysqlError(error, ER_DUP_ENTRY, "ER_DUP_ENTRY");
 
 export type RetryOptions = {
   /** Extra attempts after the first one. PLAN 6.7: retry once. */

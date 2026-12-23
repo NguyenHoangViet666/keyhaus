@@ -88,9 +88,12 @@ const imageColumns = {
   height: productImages.height,
 };
 
-export async function selectImages(productIds: ReadonlyArray<number>) {
+export async function selectImages(
+  productIds: ReadonlyArray<number>,
+  executor: DbOrTx = db,
+) {
   if (productIds.length === 0) return [];
-  return db
+  return executor
     .select(imageColumns)
     .from(productImages)
     .where(inArray(productImages.productId, [...productIds]))

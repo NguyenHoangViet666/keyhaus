@@ -119,6 +119,20 @@ export const nextCacheMock = {
   cacheTag: vi.fn(),
 };
 
+const afterTasks: Array<() => unknown> = [];
+
+/** `after()` keeps its work here; `runAfterTasks` plays "response sent". */
+export const nextServerMock = {
+  after: vi.fn((task: () => unknown) => {
+    afterTasks.push(task);
+  }),
+  connection: vi.fn(async () => {}),
+};
+
+export async function runAfterTasks(): Promise<void> {
+  for (const task of afterTasks.splice(0)) await task();
+}
+
 /** Awaits an action that should end in `redirect()`, returns the target. */
 export async function redirectOf(run: Promise<unknown>): Promise<string> {
   try {

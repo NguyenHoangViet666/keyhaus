@@ -22,6 +22,7 @@ import {
   readCartToken,
 } from "@/lib/cart/cookies";
 import { mergeGuestCart } from "@/lib/cart/service";
+import { clearCheckoutChoice } from "@/lib/checkout/cookies";
 import {
   forgotPasswordSchema,
   loginSchema,
@@ -147,8 +148,10 @@ export async function logoutAction(): Promise<void> {
   const token = await readSessionToken();
   if (token) await deleteSessionByToken(token);
   await clearSessionCookie();
-  // The next person on this computer starts without the previous coupon.
+  // The next person on this computer starts without the previous coupon,
+  // address and points.
   await clearCouponCookie();
+  await clearCheckoutChoice();
   redirect("/");
 }
 

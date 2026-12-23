@@ -3,6 +3,7 @@ import "server-only";
 import { and, eq, isNull } from "drizzle-orm";
 
 import { db } from "@/lib/db/client";
+import { isDuplicateKeyError } from "@/lib/db/retry";
 import { passwordResetTokens, users } from "@/lib/db/schema";
 import { withTransaction } from "@/lib/db/tx";
 import { getEnv } from "@/lib/env";
@@ -34,14 +35,6 @@ import type { RequestMeta, UserDTO } from "./types";
  */
 
 export type SignedIn = { ok: true; user: UserDTO } & CreatedSession;
-
-const isDuplicateKey = (error: unknown): boolean => {
-  const cause = (error as { cause?: { code?: string } } | null)?.cause;
-  return (
-    (error as { code?: string } | null)?.code === "ER_DUP_ENTRY" ||
-    cause?.code === "ER_DUP_ENTRY"
-  );
-};
 
 // ---- register -------------------------------------------------------------
 
@@ -79,7 +72,7 @@ export async function registerUser(
     userId = inserted.id;
   } catch (error) {
     // Two sign-ups with the same email at once: the unique index decides.
-    if (isDuplicateKey(error)) return { ok: false, reason: "email_taken" };
+    if (isDuplicateKeyError(error)) return { ok: false, reason: "email_taken" };
     throw error;
   }
 

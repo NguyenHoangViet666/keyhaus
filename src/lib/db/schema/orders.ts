@@ -61,6 +61,12 @@ export const orders = mysqlTable(
     shipWard: varchar("ship_ward", { length: 120 }).notNull(),
     shipStreet: varchar("ship_street", { length: 255 }).notNull(),
     note: varchar("note", { length: 500 }),
+    /**
+     * Sent by the checkout form: the same form sent twice finds the first
+     * order instead of placing another one (PLAN 9, Phase 6). null on orders
+     * that did not come from the checkout.
+     */
+    idempotencyKey: varchar("idempotency_key", { length: 64 }),
     /** Required when moving to `shipping`. */
     trackingCode: varchar("tracking_code", { length: 40 }),
     carrier: varchar("carrier", { length: 40 }),
@@ -74,6 +80,10 @@ export const orders = mysqlTable(
   },
   (t) => [
     uniqueIndex("orders_code_unique").on(t.code),
+    uniqueIndex("orders_user_idempotency_unique").on(
+      t.userId,
+      t.idempotencyKey,
+    ),
     index("orders_user_placed_idx").on(t.userId, t.placedAt),
     index("orders_status_placed_idx").on(t.status, t.placedAt),
   ],

@@ -44,6 +44,33 @@ export function lineRefusalMessage(
   }
 }
 
+/**
+ * "Mua lại": why a line of an old order did not go into the cart completely.
+ * null when all of it did.
+ */
+export function reorderProblem(
+  item: { productName: string; variantName: string },
+  result: {
+    /** The variant and its product are both on sale. */
+    onSale: boolean;
+    stock: number;
+    /** The cart already holds as many different variants as it can. */
+    cartFull: boolean;
+    wanted: number;
+    added: number;
+  },
+): string | null {
+  const { onSale, stock, cartFull, wanted, added } = result;
+  const name = `${item.productName}, ${item.variantName}`;
+  if (!onSale) return `${name}: đã ngừng bán`;
+  if (stock <= 0) return `${name}: hết hàng`;
+  if (cartFull) return `${name}: giỏ hàng đã đầy`;
+  if (added >= wanted) return null;
+  return added === 0
+    ? `${name}: trong giỏ đã có số lượng tối đa`
+    : `${name}: chỉ thêm được ${added} trong ${wanted} chiếc`;
+}
+
 export type UnitCount = { id: number; quantity: number };
 
 /**

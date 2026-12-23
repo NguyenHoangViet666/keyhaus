@@ -15,6 +15,7 @@ import {
   products,
   variants,
 } from "@/lib/db/schema";
+import type { DbOrTx } from "@/lib/db/tx";
 import {
   lineProblem,
   lineProblemMessage,
@@ -25,8 +26,12 @@ import {
   computeOrderTotals,
   priceItem,
   type OrderItemInput,
+  type OrderTotals,
 } from "@/lib/domain/pricing";
-import { amountToFreeShipping } from "@/lib/domain/shipping";
+import {
+  amountToFreeShipping,
+  type ShippingRoute,
+} from "@/lib/domain/shipping";
 import { stockInfo } from "@/lib/domain/stock";
 
 import { EMPTY_CART, type CartLineDTO, type CartView } from "./cart-types";
@@ -46,12 +51,20 @@ import {
 export async function findCoupon(
   code: string,
   userId: number | null,
-): Promise<{ terms: CouponTerms | null; usedByUser: number }> {
-  const [row] = await db.select().from(coupons).where(eq(coupons.code, code));
-  if (!row) return { terms: null, usedByUser: 0 };
+  executor: DbOrTx = db,
+): Promise<{
+  id: number | null;
+  terms: CouponTerms | null;
+  usedByUser: number;
+}> {
+  const [row] = await executor
+    .select()
+    .from(coupons)
+    .where(eq(coupons.code, code));
+  if (!row) return { id: null, terms: null, usedByUser: 0 };
   let usedByUser = 0;
   if (userId !== null) {
-    const [uses] = await db
+    const [uses] = await executor
       .select({ total: count() })
       .from(couponRedemptions)
       .where(
@@ -64,6 +77,7 @@ export async function findCoupon(
     usedByUser = uses?.total ?? 0;
   }
   return {
+    id: row.id,
     terms: {
       code: row.code,
       type: row.type,
@@ -82,11 +96,27 @@ export async function findCoupon(
   };
 }
 
+export type CartReadOptions = {
+  couponCode: string | null;
+  now: Date;
+  /** Known at the checkout only. */
+  points?: { requested: number; balance: number } | null;
+  route?: ShippingRoute | null;
+};
+
 /** The cart of `owner` at `now`, with the totals a coupon code would give. */
 export async function readCart(
   owner: CartOwner,
-  { couponCode, now }: { couponCode: string | null; now: Date },
+  options: CartReadOptions,
 ): Promise<CartView> {
+  return (await readCartTotals(owner, options))?.cart ?? EMPTY_CART;
+}
+
+/** The same read for the checkout, which also needs the raw totals. */
+export async function readCartTotals(
+  owner: CartOwner,
+  { couponCode, now, points = null, route = null }: CartReadOptions,
+): Promise<{ cart: CartView; totals: OrderTotals } | null> {
   const rows = await db
     .select({
       variantId: cartItems.variantId,
@@ -111,7 +141,7 @@ export async function readCart(
     .innerJoin(products, eq(products.id, variants.productId))
     .where(ownedBy(owner))
     .orderBy(desc(cartItems.id));
-  if (rows.length === 0) return EMPTY_CART;
+  if (rows.length === 0) return null;
 
   const [offers, images, coupon] = await Promise.all([
     selectFlashOffers(
@@ -180,11 +210,13 @@ export async function readCart(
     items: orderable,
     now: now.getTime(),
     coupon,
+    points,
+    route,
   });
   const rejection = totals.warnings.find(
     (warning) => warning.code === "coupon_rejected",
   );
-  return {
+  const cart: CartView = {
     lines,
     units: rows.reduce((sum, row) => sum + row.quantity, 0),
     blockedLines: lines.length - orderable.length,
@@ -204,6 +236,7 @@ export async function readCart(
       totals.shippingFee === 0 ? 0 : amountToFreeShipping(totals.afterCoupon),
     pointsEarned: totals.pointsEarned,
   };
+  return { cart, totals };
 }
 
 /**
