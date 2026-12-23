@@ -10,6 +10,7 @@ import {
 import { AdminSkeleton } from "@/components/admin/admin-skeleton";
 import { RevenueChart } from "@/components/admin/revenue-chart";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
+import { Alert } from "@/components/ui/alert";
 import {
   Table,
   TableBody,
@@ -21,6 +22,11 @@ import {
 import { requireRole } from "@/lib/auth/dal";
 import { STAFF_ROLES } from "@/lib/auth/types";
 import { getDashboard, type DashboardDTO } from "@/lib/data/admin/dashboard";
+import {
+  getMailHealth,
+  MAIL_FAILED_DAYS,
+  type MailHealthDTO,
+} from "@/lib/data/admin/mail-health";
 import { formatDateTimeVN } from "@/lib/domain/datetime";
 import { formatVnd } from "@/lib/domain/money";
 import { REVENUE_DAYS } from "@/lib/domain/revenue";
@@ -40,8 +46,8 @@ export default function DashboardPage() {
 async function Dashboard() {
   const user = await requireRole(STAFF_ROLES, "/admin");
   const now = new Date();
-  const { revenue, waiting, topProducts, latestOrders } =
-    await getDashboard(now);
+  const [{ revenue, waiting, topProducts, latestOrders }, mail] =
+    await Promise.all([getDashboard(now), getMailHealth(now)]);
   const link =
     "inline-block py-0.5 text-sm font-medium underline-offset-4 hover:underline focus-visible:underline";
 
@@ -51,6 +57,7 @@ async function Dashboard() {
         title="Tổng quan"
         description={`Số liệu lúc ${formatDateTimeVN(now)}, tính theo ngày ở Việt Nam.`}
       />
+      <MailNotice mail={mail} />
 
       <section aria-labelledby="doanh-thu">
         <h2 id="doanh-thu" className="sr-only">
@@ -187,6 +194,33 @@ async function Dashboard() {
         </AdminPanel>
       </div>
     </AdminPage>
+  );
+}
+
+/** Only there when customers did not get a mail. */
+function MailNotice({ mail }: { mail: MailHealthDTO }) {
+  if (mail.latest.length === 0) return null;
+  const counts = [
+    mail.failed > 0
+      ? `${mail.failed} thư không gửi được trong ${MAIL_FAILED_DAYS} ngày qua`
+      : null,
+    mail.waiting > 0 ? `${mail.waiting} thư chờ gửi hơn 1 tiếng` : null,
+  ].filter((text) => text !== null);
+  return (
+    <Alert tone="danger" title={counts.join(", ")}>
+      <p>
+        Kiểm tra cấu hình SMTP và lịch chạy <code>npm run jobs</code>. Thư hỏng
+        hẳn không tự gửi lại, cần thì liên hệ khách.
+      </p>
+      <ul className="mt-2 flex flex-col gap-1">
+        {mail.latest.map((item) => (
+          <li key={item.id} className="break-words">
+            <span className="font-mono text-xs">{item.to}</span>
+            {`: ${item.subject}, ${formatDateTimeVN(new Date(item.queuedAt))}, ${item.failed ? "không gửi được" : "đang chờ"}`}
+          </li>
+        ))}
+      </ul>
+    </Alert>
   );
 }
 

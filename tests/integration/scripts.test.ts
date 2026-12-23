@@ -174,7 +174,7 @@ describe("npm run jobs", () => {
       `Đơn quá hạn thanh toán đã hủy: ${cancelled}`,
       `Đơn đã giao đủ 7 ngày đã chốt: ${completed}`,
       "Đơn chưa xử lý được: 0",
-      `Email đã gửi: ${sent}, gửi lỗi: 0`,
+      `Email đã gửi: ${sent}, còn chờ gửi lại: 0, hỏng hẳn: 0`,
     ].join("\n");
 
   it(
@@ -251,7 +251,7 @@ describe("npm run jobs", () => {
   );
 
   it(
-    "marks a mail the server does not take as failed",
+    "keeps a mail the server could not take, and sends it in a later run",
     async () => {
       const { userId, email } = await createCustomer();
       const variantId = await scalar(
@@ -265,19 +265,35 @@ describe("npm run jobs", () => {
         new Date(Date.now() - 16 * 60_000),
       );
       const smtp = await startSmtp();
-      await smtp.close();
-      const result = await npmRun("jobs", [], {
-        SMTP_HOST: "127.0.0.1",
-        SMTP_PORT: String(smtp.port),
-      });
-      expect(result.stdout).toContain("Đơn quá hạn thanh toán đã hủy: 1");
-      expect(result.stdout).toContain("Email đã gửi: 0, gửi lỗi: 1");
-      const [mail] = await query<{ status: string; error: string }>(
-        "SELECT status, error FROM outbox_emails WHERE `to` = ?",
-        [email],
-      );
-      expect(mail?.status).toBe("failed");
-      expect(mail?.error).toContain("ECONNREFUSED");
+      smtp.mode = "busy";
+      const env = { SMTP_HOST: "127.0.0.1", SMTP_PORT: String(smtp.port) };
+      const read = () =>
+        query<{ status: string; error: string | null }>(
+          "SELECT status, error FROM outbox_emails WHERE `to` = ?",
+          [email],
+        );
+      try {
+        const down = await npmRun("jobs", [], env);
+        expect(down.stdout).toContain("Đơn quá hạn thanh toán đã hủy: 1");
+        expect(down.stdout).toContain(
+          "Email đã gửi: 0, còn chờ gửi lại: 1, hỏng hẳn: 0",
+        );
+        const [kept] = await read();
+        expect(kept?.status).toBe("queued");
+        expect(kept?.error).toContain("421");
+
+        smtp.mode = "up";
+        await query(
+          "UPDATE outbox_emails SET next_attempt_at = created_at WHERE `to` = ?",
+          [email],
+        );
+        const back = await npmRun("jobs", [], env);
+        expect(back.stdout.trim()).toBe(report(0, 0, 1));
+      } finally {
+        await smtp.close();
+      }
+      expect(await read()).toEqual([{ status: "sent", error: null }]);
+      expect(smtp.mails).toHaveLength(1);
     },
     SCRIPT_TIMEOUT,
   );

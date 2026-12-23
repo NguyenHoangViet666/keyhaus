@@ -6,6 +6,7 @@ import {
   listOrders,
   readOrderFilters,
 } from "@/lib/data/admin/orders";
+import { getMailHealth } from "@/lib/data/admin/mail-health";
 import { listReturns, readReturnFilters } from "@/lib/data/admin/returns";
 import { closeDb, db } from "@/lib/db/client";
 import { orders } from "@/lib/db/schema";
@@ -102,6 +103,36 @@ describe("dashboard over the seeded shop", () => {
       ),
     );
     expect(latestOrders).toHaveLength(8);
+  });
+});
+
+describe("mails the customers did not get", () => {
+  it("counts the lost and the stuck ones, and never shows a body", async () => {
+    await query("DELETE FROM outbox_emails");
+    expect(await getMailHealth(NOW)).toEqual({
+      failed: 0,
+      waiting: 0,
+      latest: [],
+    });
+    const mail = (to: string, status: string, createdAt: string) =>
+      query(
+        "INSERT INTO outbox_emails (`to`, subject, html, text, status, created_at) VALUES (?, 'Đơn hàng', 'link', 'link', ?, ?)",
+        [to, status, createdAt],
+      );
+    await mail("lost@example.com", "failed", "2026-12-13 17:30:00.000");
+    await mail("long-ago@example.com", "failed", "2026-12-12 17:29:59.999");
+    await mail("stuck@example.com", "queued", "2026-12-19 16:29:59.999");
+    await mail("fresh@example.com", "queued", "2026-12-19 16:30:00.000");
+    await mail("sent@example.com", "sent", "2026-12-19 10:00:00.000");
+    await mail("dev@example.com", "dev", "2026-12-19 10:00:00.000");
+
+    const health = await getMailHealth(NOW);
+    expect(health).toMatchObject({ failed: 1, waiting: 1 });
+    expect(health.latest.map(({ to, failed }) => [to, failed])).toEqual([
+      ["stuck@example.com", false],
+      ["lost@example.com", true],
+    ]);
+    expect(JSON.stringify(health)).not.toContain("link");
   });
 });
 

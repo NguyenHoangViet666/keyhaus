@@ -36,6 +36,13 @@
       "when": 1798036457574,
       "tag": "0004_admin_refunds_seo",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1798050999077,
+      "tag": "0005_mail_retry",
+      "breakpoints": true
     }
   ]
 }

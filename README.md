@@ -80,11 +80,13 @@ Phần ký, xác thực chữ ký, IPN gọi lại nhiều lần và sai số ti
 
 Khi `SMTP_HOST` để trống, thư không gửi đi đâu mà nằm trong bảng `outbox_emails`. Chạy `npm run dev` rồi mở <http://localhost:3000/dev/mailbox> để đọc: thư đặt lại mật khẩu, xác nhận đơn, giao hàng, hủy đơn, đổi trả, báo có hàng. Trang này trả 404 ở bản production.
 
-Điền `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` để gửi thật.
+Điền `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` để gửi thật. Thư đi sau khi trang đã trả lời, nên máy chủ thư chậm không làm khách phải chờ.
+
+Máy chủ thư không nhận được lúc đó thì thư ở lại trong bảng, `npm run jobs` thử lại tối đa 8 lần trong khoảng 22 tiếng. Địa chỉ bị từ chối hẳn thì không thử lại. Trang tổng quan của admin báo khi có thư hỏng hoặc kẹt quá 1 tiếng.
 
 ## Đưa lên server thật
 
-- **Cron cho `npm run jobs`**, mỗi phút tới vài phút. Lệnh này hủy đơn VNPay quá 15 phút chưa trả tiền (trả hàng về kho, trả lượt mã và điểm), chốt đơn đã giao đủ 7 ngày và gửi lại thư còn kẹt. Chạy chồng lên nhau cũng không sao. Ví dụ:
+- **Cron cho `npm run jobs`**, mỗi phút tới vài phút. Lệnh này hủy đơn VNPay quá 15 phút chưa trả tiền (trả hàng về kho, trả lượt mã và điểm), chốt đơn đã giao đủ 7 ngày và gửi lại các thư chưa đi được tới lượt thử, rồi in số thư đã gửi, còn chờ và hỏng hẳn. Chạy chồng lên nhau cũng không sao. Ví dụ:
 
   ```cron
   */2 * * * * cd /srv/keyhaus && npm run jobs >> /var/log/keyhaus-jobs.log 2>&1
@@ -184,6 +186,7 @@ Trình duyệt không bao giờ gửi số tiền. Mọi lần đổi kho ghi v�
 - Chưa chạy với tài khoản VNPay thật. Hoàn tiền làm tay ở trang của VNPay, rồi đánh dấu trong trang quản trị.
 - Chưa nối với hãng vận chuyển: phí ship tính theo vùng và cân nặng, mã vận đơn do nhân viên nhập.
 - Bảng xã, phường để trống. Khách tự gõ, hoặc bạn nạp file bằng `npm run db:import-wards`.
+- Thư hỏng hẳn không có nút gửi lại. Trường hợp hiếm (mất điện đúng lúc máy chủ thư vừa nhận) khách có thể nhận một thư hai lần.
 - Thay đổi từ `npm run jobs` hoặc sửa thẳng trong database hiện ngoài cửa hàng trễ tối đa 5 phút, vì trang được cache.
 - Cache nằm trong từng tiến trình. Chạy nhiều máy thì cần cache dùng chung và ổ upload dùng chung.
 - Ảnh đã tải lên rồi bỏ không dùng vẫn nằm lại trong thư mục upload.

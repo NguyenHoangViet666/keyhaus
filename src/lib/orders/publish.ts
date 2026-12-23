@@ -4,6 +4,7 @@ import { revalidateTag, updateTag } from "next/cache";
 import { after } from "next/server";
 
 import { productTag } from "@/lib/data/cache-tags";
+import { deliverAfterResponse } from "@/lib/mail/after-response";
 import { deliverMails } from "@/lib/mail/transport";
 
 import type { OrderEffects } from "./effects";
@@ -11,7 +12,7 @@ import type { OrderEffects } from "./effects";
 /** In a Server Action: the next page already shows the new stock. */
 export function publishFromAction({ productIds, mailIds }: OrderEffects): void {
   for (const id of productIds) updateTag(productTag(id));
-  if (mailIds.length > 0) after(() => deliverMails(mailIds));
+  deliverAfterResponse(mailIds);
 }
 
 /**

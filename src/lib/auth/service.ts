@@ -7,8 +7,9 @@ import { isDuplicateKeyError } from "@/lib/db/retry";
 import { passwordResetTokens, users } from "@/lib/db/schema";
 import { withTransaction } from "@/lib/db/tx";
 import { getEnv } from "@/lib/env";
+import { deliverAfterResponse } from "@/lib/mail/after-response";
 import { passwordResetEmail } from "@/lib/mail/templates";
-import { sendMail } from "@/lib/mail/transport";
+import { queueMail } from "@/lib/mail/transport";
 
 import { hashPassword, verifyPassword } from "./password";
 import {
@@ -168,7 +169,8 @@ export type ResetRequestOutcome =
   "sent" | "unknown_email" | "locked" | "rate_limited";
 
 /**
- * Emails a single-use reset link valid for 30 minutes. The caller must show
+ * Emails a single-use reset link valid for 30 minutes; the mail goes out
+ * after the response, or not at all once the link is dead. The caller must show
  * the same message whatever the outcome (PLAN 7.1); the outcome only exists
  * for logs and tests. Issuing a new link cancels the older unused ones.
  */
@@ -193,7 +195,14 @@ export async function requestPasswordReset(
 
   const token = generateToken();
   const expiresAt = new Date(now.getTime() + PASSWORD_RESET_TTL_MS);
-  await withTransaction(async (tx) => {
+  const resetUrl = new URL("/reset-password", getEnv().APP_URL);
+  resetUrl.searchParams.set("token", token);
+  const mail = passwordResetEmail({
+    fullName: account.fullName,
+    resetUrl: resetUrl.toString(),
+    expiresAt,
+  });
+  const mailId = await withTransaction(async (tx) => {
     await tx
       .update(passwordResetTokens)
       .set({ usedAt: now, updatedAt: now })
@@ -210,16 +219,9 @@ export async function requestPasswordReset(
       createdAt: now,
       updatedAt: now,
     });
+    return queueMail({ to: email, ...mail, expiresAt }, tx);
   });
-
-  const resetUrl = new URL("/reset-password", getEnv().APP_URL);
-  resetUrl.searchParams.set("token", token);
-  const mail = passwordResetEmail({
-    fullName: account.fullName,
-    resetUrl: resetUrl.toString(),
-    expiresAt,
-  });
-  await sendMail({ to: email, ...mail });
+  deliverAfterResponse([mailId]);
   return "sent";
 }
 

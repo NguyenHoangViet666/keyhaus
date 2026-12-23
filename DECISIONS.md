@@ -129,7 +129,7 @@
 - Hệ quả: test integration `authorization.test.ts` kiểm `requireRole` ném `notFound` cho customer, redirect cho người chưa đăng nhập. Ở `next dev`, mỗi lần customer mở `/admin` server log in "Could not validate `instant`… NEXT_HTTP_ERROR_FALLBACK;404": đó là bước kiểm tra instant navigation của dev gặp đúng cái 404 mong muốn, production không có.
 
 ## 2026-12-21: Phase 3, mailer và `/dev/mailbox`
-- Mọi thư đều ghi `outbox_emails` trước. `SMTP_HOST` trống: dòng có `status = 'dev'` và không gửi đi đâu. Có SMTP: `queued` → gửi qua nodemailer (import động) → `sent` hoặc `failed` (chỉ log id của thư, không log nội dung/token). Thư có bản HTML (màu inline theo token paper/ink, escape mọi giá trị) và bản text.
+- Mọi thư đều ghi `outbox_emails` trước. `SMTP_HOST` trống: dòng có `status = 'dev'` và không gửi đi đâu. Có SMTP: `queued` → gửi qua nodemailer (import động) → `sent` hoặc `failed` (chỉ log id của thư, không log nội dung/token). Cách gửi và thử lại đã đổi, xem "Sau soát cuối, gửi thư". Thư có bản HTML (màu inline theo token paper/ink, escape mọi giá trị) và bản text.
 - `/dev/mailbox` liệt kê 50 thư mới nhất; `/dev/mailbox/[id]` hiện người nhận, chủ đề, danh sách liên kết trong thư (liên kết tới `APP_URL` đổi thành đường dẫn tương đối để bấm được ở bất kỳ cổng nào), bản HTML trong `<iframe sandbox>` (`srcDoc`, `<base target="_blank">`) và bản text. Trang quên mật khẩu hiện link "Mở hộp thư dev" khi không phải production.
 - Ngoài layout `dev/layout.tsx` (Phase 2), hai trang mailbox gọi thêm `devOnly()` (`src/app/dev/dev-only.ts`) và `src/lib/data/dev-mailbox.ts` ném lỗi ở production: khi `next build` prerender, layout và page render song song nên `notFound()` của layout không chặn được truy vấn của page (build từng lỗi đúng chỗ này).
 
@@ -240,7 +240,7 @@
 - Trang kết quả chỉ hiện trạng thái trong DB. Tham số VNPay gắn vào link quay về, nếu đúng chữ ký, chỉ đổi câu chữ thành "Đang chờ VNPay xác nhận" và trang tự đọc lại mỗi 4 giây trong 2 phút.
 
 ## 2026-12-23: Phase 6, email và job
-- Email đơn COD xếp hàng lúc đặt, đơn VNPay lúc tiền về. Thư ghi vào `outbox_emails` trong cùng transaction với đơn, gửi sau khi commit. Thư chưa gửi được thì `npm run jobs` gửi, có `SKIP LOCKED` nên hai job chạy cùng lúc không gửi trùng.
+- Email đơn COD xếp hàng lúc đặt, đơn VNPay lúc tiền về. Thư ghi vào `outbox_emails` trong cùng transaction với đơn, gửi sau khi commit. Thư chưa gửi được thì `npm run jobs` gửi. Cách hai tiến trình tránh gửi trùng đã đổi, xem "Sau soát cuối, gửi thư".
 - Đơn quá hạn bị hủy theo ba đường: khách mở trang đơn hoặc trang kết quả của mình, bấm thanh toán lại, hoặc `npm run jobs`. Không có tiến trình nền trong app nên server thật cần cron chạy `npm run jobs` mỗi phút tới vài phút.
 - `npm run jobs` chạy ngoài Next nên không gọi được `updateTag`; trang sản phẩm hiện tồn kho mới trễ tối đa 5 phút. Hủy trong lúc render trang thì làm mới tag qua `after()`.
 - `coupon_redemptions.discount_amount` của mã miễn phí ship ghi đúng phần phí ship đã được bớt.
@@ -382,3 +382,14 @@
 - Bối cảnh: người dùng nhắn "xong phase 10 thì merge luôn nhé bro" khi Phase 10 đang chạy.
 - Quyết định: bốn cổng xanh thì fast-forward `main` lên bản Phase 10. Chỉ fast-forward, không force, không tạo PR, không push tag.
 - Hệ quả: `main` có Phase 0–10. Kết quả soát cuối (Bước 3) làm trên `claude/keyhaus-build`, gộp tiếp khi người dùng đồng ý.
+
+## 2026-12-24: Sau soát cuối, gửi thư (V2, V3)
+- Bối cảnh: mỗi thư giữ một transaction và khoá dòng trong lúc chờ máy chủ SMTP, timeout của nodemailer tới 2 phút, nên 10 thư treo là cạn pool và cả shop đứng. Lỗi nào cũng thành `failed`, kể cả "421 thử lại sau", và không ai biết thư đã mất.
+- Quyết định (migration `0005`):
+  - Nhận thư bằng một câu `UPDATE` có điều kiện: tăng `attempts` và đặt `next_attempt_at` thành 5 phút sau. Xong mới gửi, không giữ transaction, khoá hay kết nối nào. `attempts` chỉ tăng nên dùng luôn làm số lượt: ghi kết quả hỏng chỉ có tác dụng khi chưa ai nhận lại thư đó. Tiến trình chết giữa chừng thì sau 5 phút thư lại đến lượt.
+  - Mỗi bước (DNS, kết nối, lời chào, mỗi câu trả lời) tối đa 10 giây, cả lượt tối đa 60 giây, nên một lượt không thể sống lâu hơn 5 phút giữ chỗ.
+  - Lỗi tạm thời thì thư ở lại `queued`, chờ 1, 5, 15 phút, rồi 1, 3, 6, 12 giờ, sau lượt thứ 8 mới `failed`. Máy chủ trả 5xx cho người nhận hoặc nội dung thì `failed` ngay, trừ 503, 530 và 5.7.x: đó là lỗi cấu hình (chưa đăng nhập, chưa được relay), chủ shop sửa xong thì thư còn đi được. Luật nằm ở `src/lib/domain/mail-retry.ts`.
+  - Không nối được máy chủ thì dừng cả lượt, các thư sau không mất lượt thử.
+  - Thư đặt lại mật khẩu có `expires_at`, quá 30 phút thì không gửi nữa. Thư này ghi trong cùng transaction với token và gửi trong `after()`, nên khách không chờ SMTP, và thời gian trả lời không còn lộ email nào có tài khoản theo tốc độ của máy chủ thư.
+  - Trang tổng quan admin hiện một khung khi có thư hỏng trong 7 ngày hoặc thư chờ quá 1 tiếng, chỉ có người nhận và tiêu đề. `npm run jobs` in số thư đã gửi, còn chờ, hỏng hẳn.
+- Hệ quả: một thư có thể tới hai lần trong ca hiếm: máy chủ đã nhận thư nhưng tiến trình chết, mất mạng hoặc mất database trước khi ghi `sent`. Chọn gửi thừa thay vì mất thư. Không có cron thì thư lỗi tạm thời không được thử lại; khung ở trang tổng quan sẽ báo.

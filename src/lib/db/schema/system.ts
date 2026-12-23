@@ -1,6 +1,7 @@
 import {
   char,
   index,
+  int,
   json,
   mysqlEnum,
   mysqlTable,
@@ -51,6 +52,16 @@ export const outboxEmails = mysqlTable(
     status: mysqlEnum("status", OUTBOX_EMAIL_STATUSES)
       .notNull()
       .default("queued"),
+    /** Times someone started to send it. Also tells whose attempt is the last. */
+    attempts: int("attempts", { unsigned: true }).notNull().default(0),
+    /**
+     * Not to be touched before this time; null = right away. Set to the end
+     * of the lease while a process sends it, then to the next attempt.
+     */
+    nextAttemptAt: dateTime("next_attempt_at"),
+    /** Pointless after this time (a reset link that no longer works). */
+    expiresAt: dateTime("expires_at"),
+    /** Why the last attempt failed. Never the credentials, never the body. */
     error: text("error"),
     sentAt: dateTime("sent_at"),
     ...timestamps(),
