@@ -87,22 +87,21 @@ async function Brands({ searchParams }: PageProps<"/admin/brands">) {
   const filters = { q: textParam(params.q) };
   const page = await listBrands(filters.q, parsePageParam(params.page));
 
+  const create = (
+    <ActionDialog
+      trigger="Thêm thương hiệu"
+      variant="primary"
+      size="md"
+      title="Thêm thương hiệu"
+      action={saveBrandAction}
+      fields={fieldsOf()}
+      submitLabel="Tạo thương hiệu"
+    />
+  );
+
   return (
     <AdminPage>
-      <AdminHeading
-        title="Thương hiệu"
-        actions={
-          <ActionDialog
-            trigger="Thêm thương hiệu"
-            variant="primary"
-            size="md"
-            title="Thêm thương hiệu"
-            action={saveBrandAction}
-            fields={fieldsOf()}
-            submitLabel="Tạo thương hiệu"
-          />
-        }
-      />
+      <AdminHeading title="Thương hiệu" actions={create} />
       <FilterBar pathname={PATH} filters={filters}>
         <SearchFilter value={filters.q} placeholder="Tên hoặc đường dẫn" />
       </FilterBar>
@@ -111,7 +110,12 @@ async function Brands({ searchParams }: PageProps<"/admin/brands">) {
         pathname={PATH}
         filters={filters}
         unit="thương hiệu"
-        empty="Chưa có thương hiệu nào"
+        empty={{
+          title: "Chưa có thương hiệu nào",
+          description:
+            "Sản phẩm nào cũng cần một thương hiệu, nên tạo thương hiệu trước.",
+          action: create,
+        }}
       >
         <Table label="Danh sách thương hiệu">
           <TableHead>

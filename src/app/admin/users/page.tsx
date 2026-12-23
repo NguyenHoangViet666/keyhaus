@@ -14,6 +14,7 @@ import {
 } from "@/components/admin/list-parts";
 import { RowActions } from "@/components/admin/row-actions";
 import { Badge } from "@/components/ui/badge";
+import { buttonClasses } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -89,7 +90,18 @@ async function Users({ searchParams }: PageProps<"/admin/users">) {
         pathname={PATH}
         filters={filters}
         unit="tài khoản"
-        empty="Chưa có tài khoản nào"
+        empty={{
+          title: "Chưa có tài khoản nào",
+          description: "Người đăng ký ở cửa hàng sẽ hiện ở đây.",
+          action: (
+            <Link
+              href="/register"
+              className={buttonClasses({ variant: "secondary" })}
+            >
+              Mở trang đăng ký
+            </Link>
+          ),
+        }}
       >
         <Table label="Danh sách người dùng">
           <TableHead>
@@ -136,7 +148,7 @@ async function Users({ searchParams }: PageProps<"/admin/users">) {
                     <Link
                       href={`/admin/orders?q=${encodeURIComponent(user.email)}`}
                       aria-label={`${user.orders} đơn của ${user.fullName}`}
-                      className="underline underline-offset-4"
+                      className="inline-flex min-h-6 min-w-6 items-center justify-end underline underline-offset-4"
                     >
                       {user.orders}
                     </Link>
@@ -164,7 +176,7 @@ function Actions({ user, self }: { user: AdminUserRow; self: boolean }) {
     <RowActions>
       <ActionDialog
         trigger="Điểm"
-        triggerLabel={`Điều chỉnh điểm của ${user.fullName}`}
+        triggerLabel={`Điểm của ${user.fullName}`}
         title={`Điểm của ${user.fullName}`}
         description={`Đang có ${formatPoints(user.points)}.`}
         action={adjustPointsAction}
@@ -193,7 +205,7 @@ function Actions({ user, self }: { user: AdminUserRow; self: boolean }) {
         <>
           <ActionDialog
             trigger="Vai trò"
-            triggerLabel={`Đổi vai trò của ${user.fullName}`}
+            triggerLabel={`Vai trò của ${user.fullName}`}
             title={`Vai trò của ${user.fullName}`}
             description="Nhân viên xử lý đơn, đổi trả, kho, đánh giá và hỏi đáp. Quản trị viên làm được mọi thứ. Đổi xong người này phải đăng nhập lại."
             action={changeRoleAction}

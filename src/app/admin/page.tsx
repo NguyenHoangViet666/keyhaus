@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 
 export default function DashboardPage() {
   return (
-    <Suspense fallback={<AdminSkeleton />}>
+    <Suspense fallback={<AdminSkeleton shape="dashboard" />}>
       <Dashboard />
     </Suspense>
   );
@@ -43,7 +43,7 @@ async function Dashboard() {
   const { revenue, waiting, topProducts, latestOrders } =
     await getDashboard(now);
   const link =
-    "text-sm font-medium underline-offset-4 hover:underline focus-visible:underline";
+    "inline-block py-0.5 text-sm font-medium underline-offset-4 hover:underline focus-visible:underline";
 
   return (
     <AdminPage>
@@ -235,7 +235,7 @@ function WaitingStat({
 function RevenueTable({ days }: { days: DashboardDTO["revenue"]["days"] }) {
   return (
     <details>
-      <summary className="w-fit cursor-pointer text-sm font-medium underline-offset-4 hover:underline">
+      <summary className="w-fit cursor-pointer py-0.5 text-sm font-medium underline-offset-4 hover:underline pointer-coarse:py-2.5">
         Xem số liệu từng ngày
       </summary>
       <div className="mt-3 max-w-xl">

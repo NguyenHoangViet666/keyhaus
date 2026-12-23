@@ -92,7 +92,18 @@ async function Inventory({ searchParams }: PageProps<"/admin/inventory">) {
         pathname={PATH}
         filters={filters}
         unit="biến thể"
-        empty="Chưa có biến thể nào"
+        empty={{
+          title: "Chưa có biến thể nào",
+          description: "Kho đếm theo biến thể của từng sản phẩm.",
+          action: (
+            <Link
+              href="/admin/products"
+              className={buttonClasses({ variant: "secondary" })}
+            >
+              Mở danh sách sản phẩm
+            </Link>
+          ),
+        }}
       >
         <Table label="Tồn kho theo biến thể">
           <TableHead>
@@ -166,7 +177,7 @@ function Adjust({ row }: { row: AdminStockRow }) {
   return (
     <ActionDialog
       trigger="Nhập, điều chỉnh"
-      triggerLabel={`Nhập hoặc điều chỉnh kho ${row.sku}`}
+      triggerLabel={`Nhập, điều chỉnh kho ${row.sku}`}
       title={`${row.product}, ${row.variant}`}
       description={
         <>
@@ -239,9 +250,14 @@ async function History({ id, page }: { id: number | null; page: number }) {
       <ListResult
         page={movements}
         pathname={PATH}
-        filters={{ variant: String(row.id) }}
+        filters={{}}
+        scope={{ variant: String(row.id) }}
         unit="lần thay đổi"
-        empty="Kho chưa thay đổi lần nào"
+        empty={{
+          title: "Kho chưa thay đổi lần nào",
+          description: "Mỗi lần nhập hàng, bán hay điều chỉnh là một dòng.",
+          action: <Adjust row={row} />,
+        }}
       >
         <Table label={`Lịch sử kho ${row.sku}`}>
           <TableHead>
@@ -265,7 +281,7 @@ async function History({ id, page }: { id: number | null; page: number }) {
                   {movement.source ? (
                     <Link
                       href={movement.source.href}
-                      className="font-mono text-xs underline underline-offset-4"
+                      className="inline-block py-1 font-mono text-xs underline underline-offset-4"
                     >
                       {movement.source.code}
                     </Link>

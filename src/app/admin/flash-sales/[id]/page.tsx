@@ -51,7 +51,7 @@ export default function FlashSalePage(
   props: PageProps<"/admin/flash-sales/[id]">,
 ) {
   return (
-    <Suspense fallback={<AdminSkeleton />}>
+    <Suspense fallback={<AdminSkeleton shape="detail" />}>
       <FlashSale {...props} />
     </Suspense>
   );
@@ -110,7 +110,9 @@ async function FlashSale({
       <AdminPanel title="Sản phẩm trong flash sale">
         {sale.items.length === 0 ? (
           <p className="text-sm text-ink-2">
-            Chưa có sản phẩm nào. Tìm ở dưới rồi thêm vào.
+            {open
+              ? "Chưa có sản phẩm nào. Tìm ở dưới rồi thêm vào."
+              : "Không có sản phẩm nào."}
           </p>
         ) : (
           <ItemTable sale={sale} open={open} />
@@ -239,7 +241,7 @@ function ItemTable({ sale, open }: { sale: AdminFlashSaleDTO; open: boolean }) {
             <TableCell className="min-w-56">
               <Link
                 href={`/admin/products/${item.productId}`}
-                className="font-medium underline-offset-4 hover:underline"
+                className="inline-block py-0.5 font-medium underline-offset-4 hover:underline"
               >
                 {item.product}
               </Link>
@@ -261,7 +263,7 @@ function ItemTable({ sale, open }: { sale: AdminFlashSaleDTO; open: boolean }) {
                   {item.bought ? null : (
                     <ActionDialog
                       trigger="Bỏ ra"
-                      triggerLabel={`Bỏ ${item.sku} khỏi flash sale`}
+                      triggerLabel={`Bỏ ra khỏi flash sale: ${item.sku}`}
                       variant="ghost"
                       title={`Bỏ ${item.sku} khỏi flash sale?`}
                       action={removeFlashItemAction}

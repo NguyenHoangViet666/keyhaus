@@ -54,9 +54,11 @@ async function FlashSales({ searchParams }: PageProps<"/admin/flash-sales">) {
     new Date(),
   );
 
+  const create = <FlashSaleDialog />;
+
   return (
     <AdminPage>
-      <AdminHeading title="Flash sale" actions={<FlashSaleDialog />} />
+      <AdminHeading title="Flash sale" actions={create} />
       <FilterBar pathname={PATH} filters={filters}>
         <SearchFilter value={filters.q} placeholder="Tên flash sale" />
         <SelectFilter
@@ -71,7 +73,11 @@ async function FlashSales({ searchParams }: PageProps<"/admin/flash-sales">) {
         pathname={PATH}
         filters={filters}
         unit="flash sale"
-        empty="Chưa có flash sale nào"
+        empty={{
+          title: "Chưa có flash sale nào",
+          description: "Giá giảm trong một khung giờ, giới hạn số lượng.",
+          action: create,
+        }}
       >
         <Table label="Danh sách flash sale">
           <TableHead>
@@ -89,7 +95,7 @@ async function FlashSales({ searchParams }: PageProps<"/admin/flash-sales">) {
                 <TableCell className="min-w-56">
                   <Link
                     href={`${PATH}/${sale.id}`}
-                    className="font-medium underline-offset-4 hover:underline"
+                    className="inline-block py-0.5 font-medium underline-offset-4 hover:underline"
                   >
                     {sale.name}
                   </Link>

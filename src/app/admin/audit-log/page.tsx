@@ -13,6 +13,7 @@ import {
   SearchFilter,
   SelectFilter,
 } from "@/components/admin/list-parts";
+import { buttonClasses } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -93,7 +94,18 @@ async function AuditLog({ searchParams }: PageProps<"/admin/audit-log">) {
         pathname={PATH}
         filters={filters}
         unit="mục"
-        empty="Chưa có gì trong nhật ký"
+        empty={{
+          title: "Chưa có gì trong nhật ký",
+          description: "Mỗi thay đổi ở trang quản trị được ghi lại ở đây.",
+          action: (
+            <Link
+              href="/admin"
+              className={buttonClasses({ variant: "secondary" })}
+            >
+              Về tổng quan
+            </Link>
+          ),
+        }}
       >
         <Table label="Nhật ký quản trị">
           <TableHead>
@@ -154,7 +166,7 @@ function Target({ entry }: { entry: AuditRow }) {
       {entry.record?.href ? (
         <Link
           href={entry.record.href}
-          className="underline underline-offset-4 hover:text-ink"
+          className="inline-block py-0.5 underline underline-offset-4 hover:text-ink"
         >
           {entry.record.name}
         </Link>

@@ -120,22 +120,24 @@ async function Categories({ searchParams }: PageProps<"/admin/categories">) {
     parentChoices(),
   ]);
 
+  const create = (
+    <ActionDialog
+      trigger="Thêm danh mục"
+      variant="primary"
+      size="md"
+      title="Thêm danh mục"
+      action={saveCategoryAction}
+      fields={fieldsOf(parents)}
+      submitLabel="Tạo danh mục"
+    />
+  );
+
   return (
     <AdminPage>
       <AdminHeading
         title="Danh mục"
         description="Hai cấp: danh mục cha và danh mục con."
-        actions={
-          <ActionDialog
-            trigger="Thêm danh mục"
-            variant="primary"
-            size="md"
-            title="Thêm danh mục"
-            action={saveCategoryAction}
-            fields={fieldsOf(parents)}
-            submitLabel="Tạo danh mục"
-          />
-        }
+        actions={create}
       />
       <FilterBar pathname={PATH} filters={filters}>
         <SearchFilter value={filters.q} placeholder="Tên hoặc đường dẫn" />
@@ -154,7 +156,12 @@ async function Categories({ searchParams }: PageProps<"/admin/categories">) {
         pathname={PATH}
         filters={filters}
         unit="danh mục"
-        empty="Chưa có danh mục nào"
+        empty={{
+          title: "Chưa có danh mục nào",
+          description:
+            "Sản phẩm nào cũng cần một danh mục, nên tạo danh mục trước.",
+          action: create,
+        }}
       >
         <Table label="Danh sách danh mục">
           <TableHead>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { AboutProduct } from "@/components/admin/about-product";
@@ -14,6 +15,7 @@ import {
 } from "@/components/admin/list-parts";
 import { RowActions } from "@/components/admin/row-actions";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { buttonClasses } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -87,7 +89,15 @@ async function Questions({ searchParams }: PageProps<"/admin/questions">) {
         pathname={PATH}
         filters={filters}
         unit="câu hỏi"
-        empty="Chưa có câu hỏi nào"
+        empty={{
+          title: "Chưa có câu hỏi nào",
+          description: "Khách hỏi ở cuối trang sản phẩm.",
+          action: (
+            <Link href="/" className={buttonClasses({ variant: "secondary" })}>
+              Mở cửa hàng
+            </Link>
+          ),
+        }}
       >
         <Table label="Danh sách câu hỏi">
           <TableHead>
@@ -146,7 +156,7 @@ function Actions({ question }: { question: AdminQuestionRow }) {
       {hidden ? null : (
         <ActionDialog
           trigger={question.answer ? "Sửa trả lời" : "Trả lời"}
-          triggerLabel={`Trả lời ${whose}`}
+          triggerLabel={`${question.answer ? "Sửa trả lời" : "Trả lời"} ${whose}`}
           variant={question.answer ? "secondary" : "primary"}
           title={question.product.name}
           description={question.question}

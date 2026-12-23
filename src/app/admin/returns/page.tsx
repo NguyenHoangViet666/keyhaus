@@ -12,6 +12,7 @@ import {
   SelectFilter,
 } from "@/components/admin/list-parts";
 import { ReturnStatusBadge } from "@/components/after-sales/return-status-badge";
+import { buttonClasses } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -74,7 +75,18 @@ async function Returns({ searchParams }: PageProps<"/admin/returns">) {
         pathname={PATH}
         filters={filters}
         unit="yêu cầu"
-        empty="Chưa có yêu cầu đổi trả nào"
+        empty={{
+          title: "Chưa có yêu cầu đổi trả nào",
+          description: "Khách gửi yêu cầu từ đơn đã giao.",
+          action: (
+            <Link
+              href="/admin/orders?status=delivered"
+              className={buttonClasses({ variant: "secondary" })}
+            >
+              Xem đơn đã giao
+            </Link>
+          ),
+        }}
       >
         <Table label="Danh sách yêu cầu đổi trả">
           <TableHead>
@@ -93,7 +105,7 @@ async function Returns({ searchParams }: PageProps<"/admin/returns">) {
                 <TableCell>
                   <Link
                     href={`${PATH}/${request.code}`}
-                    className="font-mono font-medium whitespace-nowrap underline-offset-4 hover:underline"
+                    className="inline-block py-0.5 font-mono font-medium whitespace-nowrap underline-offset-4 hover:underline"
                   >
                     {request.code}
                   </Link>
@@ -104,7 +116,7 @@ async function Returns({ searchParams }: PageProps<"/admin/returns">) {
                 <TableCell>
                   <Link
                     href={`/admin/orders/${request.orderCode}`}
-                    className="font-mono whitespace-nowrap underline-offset-4 hover:underline"
+                    className="inline-block py-0.5 font-mono whitespace-nowrap underline-offset-4 hover:underline"
                   >
                     {request.orderCode}
                   </Link>

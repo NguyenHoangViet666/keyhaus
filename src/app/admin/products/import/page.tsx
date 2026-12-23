@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 
 export default function ImportPage() {
   return (
-    <Suspense fallback={<AdminSkeleton />}>
+    <Suspense fallback={<AdminSkeleton shape="form" />}>
       <Import />
     </Suspense>
   );

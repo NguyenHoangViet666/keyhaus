@@ -110,7 +110,15 @@ async function Orders({ searchParams }: PageProps<"/admin/orders">) {
         pathname={PATH}
         filters={filters}
         unit="đơn"
-        empty="Chưa có đơn hàng nào"
+        empty={{
+          title: "Chưa có đơn hàng nào",
+          description: "Khách đặt hàng xong, đơn hiện ở đây để xác nhận.",
+          action: (
+            <Link href="/" className={buttonClasses({ variant: "secondary" })}>
+              Mở cửa hàng
+            </Link>
+          ),
+        }}
       >
         <Table label="Danh sách đơn hàng">
           <TableHead>
@@ -129,7 +137,7 @@ async function Orders({ searchParams }: PageProps<"/admin/orders">) {
                 <TableCell>
                   <Link
                     href={`${PATH}/${order.code}`}
-                    className="font-mono font-medium whitespace-nowrap underline-offset-4 hover:underline"
+                    className="inline-block py-0.5 font-mono font-medium whitespace-nowrap underline-offset-4 hover:underline"
                   >
                     {order.code}
                   </Link>

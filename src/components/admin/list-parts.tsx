@@ -1,5 +1,7 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -112,6 +114,7 @@ export function ListResult({
   page,
   pathname,
   filters,
+  scope,
   unit,
   empty,
   children,
@@ -119,9 +122,12 @@ export function ListResult({
   page: PageOf<unknown>;
   pathname: string;
   filters: FilterValues;
+  /** What the list is about, e.g. one variant: on the URL, but no filter. */
+  scope?: Readonly<Record<string, string>>;
   /** "đơn", "sản phẩm": what the count counts. */
   unit: string;
-  empty: string;
+  /** Nothing in the list at all: why, and what to do about it. */
+  empty: { title: string; description?: string; action: ReactNode };
   children: ReactNode;
 }) {
   const used = usedFilters(filters);
@@ -130,9 +136,17 @@ export function ListResult({
       <EmptyState
         title={`Không có ${unit} nào khớp bộ lọc`}
         description="Đổi từ khóa hoặc bỏ bớt điều kiện lọc."
+        action={
+          <Link
+            href={pathname}
+            className={buttonClasses({ variant: "secondary" })}
+          >
+            Bỏ hết bộ lọc
+          </Link>
+        }
       />
     ) : (
-      <EmptyState title={empty} />
+      <EmptyState {...empty} />
     );
   }
   return (
@@ -144,7 +158,7 @@ export function ListResult({
       {children}
       <Pagination
         pathname={pathname}
-        searchParams={used}
+        searchParams={{ ...scope, ...used }}
         page={page.page}
         totalPages={page.totalPages}
       />

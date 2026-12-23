@@ -41,7 +41,7 @@ export const metadata: Metadata = {
 
 export default function ReturnPage(props: PageProps<"/admin/returns/[code]">) {
   return (
-    <Suspense fallback={<AdminSkeleton />}>
+    <Suspense fallback={<AdminSkeleton shape="detail" />}>
       <Return {...props} />
     </Suspense>
   );
@@ -120,7 +120,7 @@ async function Return({ params }: PageProps<"/admin/returns/[code]">) {
               <dd>
                 <Link
                   href={`/admin/orders/${order.code}`}
-                  className="font-mono underline underline-offset-4"
+                  className="inline-block py-0.5 font-mono underline underline-offset-4"
                 >
                   {order.code}
                 </Link>

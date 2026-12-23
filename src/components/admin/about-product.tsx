@@ -14,7 +14,7 @@ export function AboutProduct({
   return product.status === "active" ? (
     <Link
       href={`${productHref(product.slug)}#${hash}`}
-      className="font-medium underline-offset-4 hover:underline"
+      className="inline-block py-0.5 font-medium underline-offset-4 hover:underline"
     >
       {product.name}
     </Link>

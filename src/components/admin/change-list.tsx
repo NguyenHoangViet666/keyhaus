@@ -18,7 +18,7 @@ export function ChangeList({
   if (views.length === 0) return <span className="text-ink-2">Không có</span>;
   return (
     <details open={views.length <= OPEN_UP_TO}>
-      <summary className="cursor-pointer text-xs text-ink-2 hover:text-ink">
+      <summary className="cursor-pointer py-1 text-xs text-ink-2 hover:text-ink pointer-coarse:py-2">
         {views.length} trường
       </summary>
       <dl className="mt-2 grid grid-cols-[minmax(6rem,10rem)_1fr] gap-x-4 gap-y-2">

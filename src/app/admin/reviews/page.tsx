@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { AboutProduct } from "@/components/admin/about-product";
@@ -14,6 +15,7 @@ import {
 } from "@/components/admin/list-parts";
 import { RowActions } from "@/components/admin/row-actions";
 import { Badge } from "@/components/ui/badge";
+import { buttonClasses } from "@/components/ui/button";
 import { Rating } from "@/components/ui/rating";
 import {
   Table,
@@ -96,7 +98,18 @@ async function Reviews({ searchParams }: PageProps<"/admin/reviews">) {
         pathname={PATH}
         filters={filters}
         unit="đánh giá"
-        empty="Chưa có đánh giá nào"
+        empty={{
+          title: "Chưa có đánh giá nào",
+          description: "Khách viết được đánh giá sau khi nhận hàng.",
+          action: (
+            <Link
+              href="/admin/orders?status=delivered"
+              className={buttonClasses({ variant: "secondary" })}
+            >
+              Xem đơn đã giao
+            </Link>
+          ),
+        }}
       >
         <Table label="Danh sách đánh giá">
           <TableHead>
@@ -153,7 +166,7 @@ function Actions({ review }: { review: AdminReviewRow }) {
     <RowActions>
       <ActionDialog
         trigger={review.reply ? "Sửa trả lời" : "Trả lời"}
-        triggerLabel={`Trả lời ${whose}`}
+        triggerLabel={`${review.reply ? "Sửa trả lời" : "Trả lời"} ${whose}`}
         title={review.title}
         description="Câu trả lời hiện công khai dưới đánh giá."
         action={replyReviewAction}

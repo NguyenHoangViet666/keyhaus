@@ -50,7 +50,7 @@ const CRUMBS = [{ label: "Đơn hàng", href: "/admin/orders" }];
 
 export default function OrderPage(props: PageProps<"/admin/orders/[code]">) {
   return (
-    <Suspense fallback={<AdminSkeleton />}>
+    <Suspense fallback={<AdminSkeleton shape="detail" />}>
       <Order {...props} />
     </Suspense>
   );
@@ -196,7 +196,7 @@ async function Order({ params }: PageProps<"/admin/orders/[code]">) {
                   >
                     <Link
                       href={`/admin/returns/${entry.code}`}
-                      className="font-mono underline-offset-4 hover:underline"
+                      className="inline-block py-0.5 font-mono underline-offset-4 hover:underline"
                     >
                       {entry.code}
                     </Link>
@@ -244,7 +244,7 @@ function OrderLines({ items }: { items: AdminOrderDTO["items"] }) {
             <TableCell className="min-w-56">
               <Link
                 href={productHref(item.slug, item.sku)}
-                className="font-medium underline-offset-4 hover:underline"
+                className="inline-block py-0.5 font-medium underline-offset-4 hover:underline"
               >
                 {item.productName}
               </Link>
@@ -319,7 +319,7 @@ function Payments({
               ) : payment.refundDue ? (
                 <ActionDialog
                   trigger="Đã hoàn tiền"
-                  triggerLabel={`Đánh dấu đã hoàn giao dịch ${payment.txnRef}`}
+                  triggerLabel={`Đã hoàn tiền giao dịch ${payment.txnRef}`}
                   title={`Đã hoàn ${formatVnd(payment.amount)}?`}
                   description="Chỉ bấm khi đã chuyển tiền xong. Khách nhận email báo đã hoàn, và không bỏ đánh dấu được."
                   action={markRefundedAction}

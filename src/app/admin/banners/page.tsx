@@ -143,23 +143,22 @@ async function Banners({ searchParams }: PageProps<"/admin/banners">) {
     new Date(),
   );
 
+  const create = (
+    <ActionDialog
+      trigger="Tạo banner"
+      variant="primary"
+      size="md"
+      title="Tạo banner"
+      action={saveBannerAction}
+      fields={fieldsOf()}
+      submitLabel="Tạo banner"
+      wide
+    />
+  );
+
   return (
     <AdminPage>
-      <AdminHeading
-        title="Banner"
-        actions={
-          <ActionDialog
-            trigger="Tạo banner"
-            variant="primary"
-            size="md"
-            title="Tạo banner"
-            action={saveBannerAction}
-            fields={fieldsOf()}
-            submitLabel="Tạo banner"
-            wide
-          />
-        }
-      />
+      <AdminHeading title="Banner" actions={create} />
       <FilterBar pathname={PATH} filters={filters}>
         <SearchFilter value={filters.q} placeholder="Tiêu đề hoặc đường dẫn" />
         <SelectFilter
@@ -180,7 +179,11 @@ async function Banners({ searchParams }: PageProps<"/admin/banners">) {
         pathname={PATH}
         filters={filters}
         unit="banner"
-        empty="Chưa có banner nào"
+        empty={{
+          title: "Chưa có banner nào",
+          description: "Banner hiện ở đầu trang chủ.",
+          action: create,
+        }}
       >
         <Table label="Danh sách banner">
           <TableHead>

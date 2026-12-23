@@ -32,7 +32,7 @@ export default function EditProductPage(
   props: PageProps<"/admin/products/[id]">,
 ) {
   return (
-    <Suspense fallback={<AdminSkeleton />}>
+    <Suspense fallback={<AdminSkeleton shape="form" />}>
       <EditProduct {...props} />
     </Suspense>
   );

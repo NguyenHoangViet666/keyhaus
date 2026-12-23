@@ -57,7 +57,7 @@ export function AdminMenuButton({ groups }: Props) {
             <Link
               href="/"
               onClick={() => setOpen(false)}
-              className="text-sm font-medium underline-offset-4 hover:underline"
+              className="inline-flex min-h-6 items-center text-sm font-medium underline-offset-4 hover:underline pointer-coarse:min-h-10"
             >
               Về cửa hàng
             </Link>

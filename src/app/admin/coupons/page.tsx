@@ -162,23 +162,22 @@ async function Coupons({ searchParams }: PageProps<"/admin/coupons">) {
   const now = new Date();
   const page = await listCoupons(filters, parsePageParam(params.page), now);
 
+  const create = (
+    <ActionDialog
+      trigger="Tạo coupon"
+      variant="primary"
+      size="md"
+      title="Tạo coupon"
+      action={saveCouponAction}
+      fields={fieldsOf(now)}
+      submitLabel="Tạo coupon"
+      wide
+    />
+  );
+
   return (
     <AdminPage>
-      <AdminHeading
-        title="Coupon"
-        actions={
-          <ActionDialog
-            trigger="Tạo coupon"
-            variant="primary"
-            size="md"
-            title="Tạo coupon"
-            action={saveCouponAction}
-            fields={fieldsOf(now)}
-            submitLabel="Tạo coupon"
-            wide
-          />
-        }
-      />
+      <AdminHeading title="Coupon" actions={create} />
       <FilterBar pathname={PATH} filters={filters}>
         <SearchFilter value={filters.q} placeholder="Mã hoặc ghi chú" />
         <SelectFilter
@@ -199,7 +198,11 @@ async function Coupons({ searchParams }: PageProps<"/admin/coupons">) {
         pathname={PATH}
         filters={filters}
         unit="coupon"
-        empty="Chưa có coupon nào"
+        empty={{
+          title: "Chưa có coupon nào",
+          description: "Khách nhập mã ở giỏ hàng hoặc ở trang thanh toán.",
+          action: create,
+        }}
       >
         <Table label="Danh sách coupon">
           <TableHead>

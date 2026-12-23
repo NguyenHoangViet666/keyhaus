@@ -14,6 +14,7 @@ export function MissingRecord({
   return (
     <EmptyState
       title={title}
+      headingLevel="h1"
       description="Đường dẫn bị sai, hoặc bản ghi đã bị xóa."
       action={
         <Link

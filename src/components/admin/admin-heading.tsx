@@ -26,7 +26,7 @@ export function AdminHeading({
               <li>
                 <Link
                   href={crumb.href}
-                  className="hover:text-ink hover:underline"
+                  className="inline-flex min-h-6 items-center hover:text-ink hover:underline pointer-coarse:min-h-10"
                 >
                   {crumb.label}
                 </Link>

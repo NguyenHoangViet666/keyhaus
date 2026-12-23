@@ -61,24 +61,23 @@ async function Products({ searchParams }: PageProps<"/admin/products">) {
     brandChoices(),
   ]);
 
+  const create = (
+    <>
+      <Link
+        href={`${PATH}/import`}
+        className={buttonClasses({ variant: "secondary" })}
+      >
+        Nhập từ CSV
+      </Link>
+      <Link href={`${PATH}/new`} className={buttonClasses()}>
+        Thêm sản phẩm
+      </Link>
+    </>
+  );
+
   return (
     <AdminPage>
-      <AdminHeading
-        title="Sản phẩm"
-        actions={
-          <>
-            <Link
-              href={`${PATH}/import`}
-              className={buttonClasses({ variant: "secondary" })}
-            >
-              Nhập từ CSV
-            </Link>
-            <Link href={`${PATH}/new`} className={buttonClasses()}>
-              Thêm sản phẩm
-            </Link>
-          </>
-        }
-      />
+      <AdminHeading title="Sản phẩm" actions={create} />
       <FilterBar pathname={PATH} filters={filters}>
         <SearchFilter value={filters.q} placeholder="Tên, SKU, đường dẫn" />
         <SelectFilter
@@ -106,7 +105,12 @@ async function Products({ searchParams }: PageProps<"/admin/products">) {
         pathname={PATH}
         filters={filters}
         unit="sản phẩm"
-        empty="Chưa có sản phẩm nào"
+        empty={{
+          title: "Chưa có sản phẩm nào",
+          description:
+            "Thêm từng sản phẩm, hoặc nhập nhiều cái một lần từ file CSV.",
+          action: create,
+        }}
       >
         <Table label="Danh sách sản phẩm">
           <TableHead>
@@ -144,7 +148,7 @@ async function Products({ searchParams }: PageProps<"/admin/products">) {
                     <div className="min-w-0">
                       <Link
                         href={`${PATH}/${product.id}`}
-                        className="font-medium underline-offset-4 hover:underline"
+                        className="inline-block py-0.5 font-medium underline-offset-4 hover:underline"
                       >
                         {product.name}
                       </Link>

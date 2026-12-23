@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function NewProductPage() {
   return (
-    <Suspense fallback={<AdminSkeleton />}>
+    <Suspense fallback={<AdminSkeleton shape="form" />}>
       <NewProduct />
     </Suspense>
   );

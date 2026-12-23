@@ -8,6 +8,7 @@ import { navGroupsFor } from "@/components/admin/nav-items";
 import { UploadLimitProvider } from "@/components/admin/upload-limit";
 import { Logo } from "@/components/shop/logo";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { SkipLink } from "@/components/ui/skip-link";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { logoutAction } from "@/lib/actions/auth";
 import { requireRole } from "@/lib/auth/dal";
@@ -28,15 +29,24 @@ export const metadata: Metadata = {
  */
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
-    <Suspense
-      fallback={
-        <main id="main" className="w-full flex-1 px-4 pt-20 pb-6 lg:px-8">
-          <AdminSkeleton />
-        </main>
-      }
-    >
+    <Suspense fallback={<Frame />}>
       <Shell>{children}</Shell>
     </Suspense>
+  );
+}
+
+/** The frame without a word in it: nobody is known to be staff yet. */
+function Frame() {
+  return (
+    <>
+      <div className="h-14 bg-ink" />
+      <div className="flex flex-1 items-stretch">
+        <div className="hidden w-56 shrink-0 border-r border-rule lg:block" />
+        <main id="main" className="min-w-0 flex-1 px-4 pt-6 pb-16 lg:px-8">
+          <AdminSkeleton />
+        </main>
+      </div>
+    </>
   );
 }
 
@@ -48,12 +58,7 @@ async function Shell({ children }: { children: ReactNode }) {
 
   return (
     <UploadLimitProvider megabytes={getEnv().UPLOAD_MAX_MB}>
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-paper focus:px-4 focus:py-2 focus:text-ink"
-      >
-        Đến nội dung chính
-      </a>
+      <SkipLink />
       <header className="bg-ink text-paper [&_:focus-visible]:outline-paper">
         <div className="flex h-14 items-center justify-between gap-3 px-4 lg:px-5">
           <div className="flex min-w-0 items-center gap-2">
