@@ -20,7 +20,9 @@ describe("parseWardsCsv (PLAN 6.8)", () => {
   });
 
   it("drops duplicate rows inside the file and counts them", () => {
-    const result = parseWardsCsv("province_code,name\nHN,Phường Ba Đình\nhn,phường ba đình\nHP,Phường Ba Đình\n");
+    const result = parseWardsCsv(
+      "province_code,name\nHN,Phường Ba Đình\nhn,phường ba đình\nHP,Phường Ba Đình\n",
+    );
     expect(result).toEqual({
       ok: true,
       duplicates: 1,
@@ -46,12 +48,19 @@ describe("parseWardsCsv (PLAN 6.8)", () => {
   });
 
   it("counts blank lines when reporting line numbers", () => {
-    const result = parseWardsCsv("province_code,name\nHN,Phường Ba Đình\n\n   \nXX,Phường Lạ\n");
-    expect(result).toEqual({ ok: false, errors: ['Dòng 5: mã tỉnh/thành "XX" không hợp lệ.'] });
+    const result = parseWardsCsv(
+      "province_code,name\nHN,Phường Ba Đình\n\n   \nXX,Phường Lạ\n",
+    );
+    expect(result).toEqual({
+      ok: false,
+      errors: ['Dòng 5: mã tỉnh/thành "XX" không hợp lệ.'],
+    });
   });
 
   it("reports malformed CSV lines", () => {
-    const result = parseWardsCsv('province_code,name\nHN,Phường Ba Đình\nHN,"Phường\n');
+    const result = parseWardsCsv(
+      'province_code,name\nHN,Phường Ba Đình\nHN,"Phường\n',
+    );
     expect(result.ok).toBe(false);
   });
 
@@ -63,6 +72,10 @@ describe("parseWardsCsv (PLAN 6.8)", () => {
   });
 
   it("accepts an empty list", () => {
-    expect(parseWardsCsv("province_code,name\n")).toEqual({ ok: true, rows: [], duplicates: 0 });
+    expect(parseWardsCsv("province_code,name\n")).toEqual({
+      ok: true,
+      rows: [],
+      duplicates: 0,
+    });
   });
 });

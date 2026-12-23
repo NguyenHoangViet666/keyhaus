@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import { PRODUCT_ATTRIBUTE_KEYS, type ProductAttributeKey } from "@/lib/domain/enums";
+import {
+  PRODUCT_ATTRIBUTE_KEYS,
+  type ProductAttributeKey,
+} from "@/lib/domain/enums";
 import { slugify } from "@/lib/domain/text";
 
 import { BRANDS, CATEGORIES, PRODUCTS } from "../../scripts/seed/catalog";
 import { Random } from "../../scripts/seed/random";
-import { keyboardTopSvg, mousePadSvg, stripBannerSvg } from "../../scripts/seed/svg";
+import {
+  keyboardTopSvg,
+  mousePadSvg,
+  stripBannerSvg,
+} from "../../scripts/seed/svg";
 
 // Pure checks of the seed definitions (PLAN 11). The database side is covered
 // by tests/integration/seed.test.ts.
@@ -17,14 +24,20 @@ const keyboards = PRODUCTS.filter((p) => p.kind === "keyboard");
 describe("seed catalog", () => {
   it("meets the Phase 1 size targets", () => {
     expect(active.length).toBeGreaterThanOrEqual(40);
-    expect(active.flatMap((p) => p.variants).length).toBeGreaterThanOrEqual(120);
+    expect(active.flatMap((p) => p.variants).length).toBeGreaterThanOrEqual(
+      120,
+    );
   });
 
   it("uses unique slugs and SKUs", () => {
     expect(new Set(PRODUCTS.map((p) => p.slug)).size).toBe(PRODUCTS.length);
-    expect(new Set(allVariants.map((v) => v.sku)).size).toBe(allVariants.length);
-    for (const product of PRODUCTS) expect(product.slug).toBe(slugify(product.slug));
-    for (const variant of allVariants) expect(variant.sku).toMatch(/^[A-Z0-9-]{3,64}$/);
+    expect(new Set(allVariants.map((v) => v.sku)).size).toBe(
+      allVariants.length,
+    );
+    for (const product of PRODUCTS)
+      expect(product.slug).toBe(slugify(product.slug));
+    for (const variant of allVariants)
+      expect(variant.sku).toMatch(/^[A-Z0-9-]{3,64}$/);
   });
 
   it("references known brands and leaf categories", () => {
@@ -34,7 +47,10 @@ describe("seed catalog", () => {
     for (const product of PRODUCTS) {
       expect(brandSlugs.has(product.brand), product.slug).toBe(true);
       expect(categorySlugs.has(product.category), product.slug).toBe(true);
-      expect(parents.has(product.category), `${product.slug} sits in a parent category`).toBe(false);
+      expect(
+        parents.has(product.category),
+        `${product.slug} sits in a parent category`,
+      ).toBe(false);
     }
   });
 
@@ -45,7 +61,9 @@ describe("seed catalog", () => {
       expect(variant.price, variant.sku).toBeGreaterThanOrEqual(150_000);
       expect(variant.price, variant.sku).toBeLessThanOrEqual(4_500_000);
       if (variant.compareAtPrice !== undefined) {
-        expect(variant.compareAtPrice, variant.sku).toBeGreaterThan(variant.price);
+        expect(variant.compareAtPrice, variant.sku).toBeGreaterThan(
+          variant.price,
+        );
       }
       expect(variant.targetStock, variant.sku).toBeGreaterThanOrEqual(0);
       expect(variant.weightG, variant.sku).toBeGreaterThan(0);
@@ -55,14 +73,21 @@ describe("seed catalog", () => {
   it("gives keyboards 2-3 switch options and 1-3 colours", () => {
     expect(keyboards.length).toBeGreaterThanOrEqual(20);
     for (const keyboard of keyboards) {
-      const switches = new Set(keyboard.variants.map((v) => v.options["Switch"]));
+      const switches = new Set(
+        keyboard.variants.map((v) => v.options["Switch"]),
+      );
       const colors = new Set(keyboard.variants.map((v) => v.options["Màu"]));
-      expect(switches.has(undefined) || colors.has(undefined), keyboard.slug).toBe(false);
+      expect(
+        switches.has(undefined) || colors.has(undefined),
+        keyboard.slug,
+      ).toBe(false);
       expect(switches.size, keyboard.slug).toBeGreaterThanOrEqual(2);
       expect(switches.size, keyboard.slug).toBeLessThanOrEqual(3);
       expect(colors.size, keyboard.slug).toBeGreaterThanOrEqual(1);
       expect(colors.size, keyboard.slug).toBeLessThanOrEqual(3);
-      expect(keyboard.variants, keyboard.slug).toHaveLength(switches.size * colors.size);
+      expect(keyboard.variants, keyboard.slug).toHaveLength(
+        switches.size * colors.size,
+      );
     }
   });
 
@@ -72,10 +97,18 @@ describe("seed catalog", () => {
         expect(PRODUCT_ATTRIBUTE_KEYS, product.slug).toContain(key);
       }
     }
-    const required: ProductAttributeKey[] = ["layout", "connectivity", "hotswap", "switch_type", "mount", "material"];
+    const required: ProductAttributeKey[] = [
+      "layout",
+      "connectivity",
+      "hotswap",
+      "switch_type",
+      "mount",
+      "material",
+    ];
     for (const keyboard of keyboards) {
       const keys = new Set(keyboard.attributes.map(([key]) => key));
-      for (const key of required) expect(keys.has(key), `${keyboard.slug} ${key}`).toBe(true);
+      for (const key of required)
+        expect(keys.has(key), `${keyboard.slug} ${key}`).toBe(true);
     }
   });
 
@@ -96,7 +129,12 @@ describe("seed catalog", () => {
 
   it("has the draft, the fully sold-out product and an inactive variant", () => {
     expect(PRODUCTS.filter((p) => p.status === "draft")).toHaveLength(1);
-    expect(PRODUCTS.some((p) => p.status === "active" && p.variants.every((v) => v.targetStock === 0))).toBe(true);
+    expect(
+      PRODUCTS.some(
+        (p) =>
+          p.status === "active" && p.variants.every((v) => v.targetStock === 0),
+      ),
+    ).toBe(true);
     expect(allVariants.some((v) => v.isActive === false)).toBe(true);
   });
 
@@ -104,7 +142,10 @@ describe("seed catalog", () => {
     for (const product of PRODUCTS) {
       expect(product.specs.length, product.slug).toBeGreaterThan(0);
       for (const spec of product.specs) {
-        expect(spec.group && spec.label && spec.value, product.slug).toBeTruthy();
+        expect(
+          spec.group && spec.label && spec.value,
+          product.slug,
+        ).toBeTruthy();
       }
       expect(product.description.length, product.slug).toBeGreaterThan(80);
     }
@@ -127,7 +168,9 @@ describe("seed helpers are deterministic", () => {
       expect(n).toBeGreaterThanOrEqual(3);
       expect(n).toBeLessThanOrEqual(5);
     }
-    expect(new Random(7).shuffle([1, 2, 3, 4, 5]).sort()).toEqual([1, 2, 3, 4, 5]);
+    expect(new Random(7).shuffle([1, 2, 3, 4, 5]).sort()).toEqual([
+      1, 2, 3, 4, 5,
+    ]);
     expect(() => new Random(1).pick([])).toThrow();
   });
 

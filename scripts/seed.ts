@@ -13,7 +13,9 @@ import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "./seed/build";
 import { runSeed } from "./seed/index";
 
 async function main() {
-  const result = await runSeed({ writeImages: !process.argv.includes("--skip-images") });
+  const result = await runSeed({
+    writeImages: !process.argv.includes("--skip-images"),
+  });
   if (result.status === "skipped") {
     console.log(`Bỏ qua seed: ${result.reason}`);
     console.log("Muốn làm lại từ đầu: npm run db:reset");
@@ -24,7 +26,9 @@ async function main() {
     console.log(`  ${table.padEnd(20)} ${rows}`);
   }
   console.log(`  ảnh SVG (public/seed) ${result.imagesWritten}`);
-  console.log(`Tài khoản demo (mật khẩu ${DEMO_PASSWORD}): ${DEMO_ACCOUNTS.map((a) => a.email).join(", ")}`);
+  console.log(
+    `Tài khoản demo (mật khẩu ${DEMO_PASSWORD}): ${DEMO_ACCOUNTS.map((a) => a.email).join(", ")}`,
+  );
 }
 
 main()

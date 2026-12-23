@@ -28,9 +28,11 @@ afterAll(async () => {
 });
 
 const values = async () =>
-  (await query<{ id: number; v: number }>("SELECT id, v FROM tx_probe ORDER BY id")).map(
-    (row) => row.v,
-  );
+  (
+    await query<{ id: number; v: number }>(
+      "SELECT id, v FROM tx_probe ORDER BY id",
+    )
+  ).map((row) => row.v);
 
 const bump = (tx: Tx, id: number) =>
   tx.execute(sql`UPDATE tx_probe SET v = v + 1 WHERE id = ${id}`);
@@ -118,7 +120,9 @@ describe("withTransaction", () => {
     const results = await settled;
     const rejected = results.filter((r) => r.status === "rejected");
     expect(rejected).toHaveLength(1);
-    expect(isDeadlockError((rejected[0] as PromiseRejectedResult).reason)).toBe(true);
+    expect(isDeadlockError((rejected[0] as PromiseRejectedResult).reason)).toBe(
+      true,
+    );
     expect(retried).toEqual([]);
     // Only the surviving transaction's updates remain.
     expect(await values()).toEqual([1, 1]);

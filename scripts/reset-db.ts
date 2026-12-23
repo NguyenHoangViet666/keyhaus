@@ -9,7 +9,11 @@
 import "./lib/load-env";
 
 import { closeDb } from "@/lib/db/client";
-import { currentDatabaseName, dropAllTables, runMigrations } from "@/lib/db/reset";
+import {
+  currentDatabaseName,
+  dropAllTables,
+  runMigrations,
+} from "@/lib/db/reset";
 
 import { runSeed } from "./seed/index";
 
@@ -20,8 +24,11 @@ async function main() {
   await runMigrations();
   console.log(`[${database}] Đã chạy migration.`);
   if (process.argv.includes("--no-seed")) return;
-  const result = await runSeed({ writeImages: !process.argv.includes("--skip-images") });
-  if (result.status === "skipped") throw new Error(`Seed bị bỏ qua sau reset: ${result.reason}`);
+  const result = await runSeed({
+    writeImages: !process.argv.includes("--skip-images"),
+  });
+  if (result.status === "skipped")
+    throw new Error(`Seed bị bỏ qua sau reset: ${result.reason}`);
   const summary = ["products", "variants", "orders", "reviews", "users"]
     .map((table) => `${table} ${result.counts[table] ?? 0}`)
     .join(", ");

@@ -13,7 +13,9 @@ import {
 describe("provinces (PLAN 6.8)", () => {
   it("lists the 34 province-level units: 6 cities and 28 provinces", () => {
     expect(PROVINCES).toHaveLength(34);
-    expect(PROVINCES.filter((p) => p.kind === "city").map((p) => p.name)).toEqual([
+    expect(
+      PROVINCES.filter((p) => p.kind === "city").map((p) => p.name),
+    ).toEqual([
       "Hà Nội",
       "Huế",
       "Hải Phòng",
@@ -33,7 +35,9 @@ describe("provinces (PLAN 6.8)", () => {
   it("splits the country into the shop's three shipping regions (PLAN 6.6)", () => {
     const count = (region: (typeof REGIONS)[number]) =>
       PROVINCES.filter((p) => p.region === region).length;
-    expect([count("north"), count("central"), count("south")]).toEqual([18, 8, 8]);
+    expect([count("north"), count("central"), count("south")]).toEqual([
+      18, 8, 8,
+    ]);
     expect(getProvince("HT").region).toBe("north"); // Hà Tĩnh is the last northern one
     expect(getProvince("QT").region).toBe("central");
     expect(getProvince("LD").region).toBe("central");
@@ -63,6 +67,8 @@ describe("provinces (PLAN 6.8)", () => {
     expect(kinds.lastIndexOf("city")).toBe(5);
     const provinces = PROVINCES_FOR_SELECT.slice(6).map((p) => p.name);
     expect(provinces[0]).toBe("An Giang");
-    expect(provinces).toEqual([...provinces].sort((a, b) => a.localeCompare(b, "vi")));
+    expect(provinces).toEqual(
+      [...provinces].sort((a, b) => a.localeCompare(b, "vi")),
+    );
   });
 });

@@ -18,7 +18,12 @@ import {
   stockSubscriptions,
   variants,
 } from "./catalog";
-import { couponRedemptions, coupons, flashSaleItems, flashSales } from "./marketing";
+import {
+  couponRedemptions,
+  coupons,
+  flashSaleItems,
+  flashSales,
+} from "./marketing";
 import { orderEvents, orderItems, orders, payments } from "./orders";
 import { auditLogs } from "./system";
 import { addresses, passwordResetTokens, sessions, users } from "./users";
@@ -289,7 +294,10 @@ export const returnItemsRelations = relations(returnItems, ({ one }) => ({
 
 export const pointLedgerRelations = relations(pointLedger, ({ one }) => ({
   user: one(users, { fields: [pointLedger.userId], references: [users.id] }),
-  order: one(orders, { fields: [pointLedger.orderId], references: [orders.id] }),
+  order: one(orders, {
+    fields: [pointLedger.orderId],
+    references: [orders.id],
+  }),
 }));
 
 export const auditLogsRelations = relations(auditLogs, ({ one }) => ({

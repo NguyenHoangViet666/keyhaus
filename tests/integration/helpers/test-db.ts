@@ -23,7 +23,10 @@ export async function query<T extends object = Record<string, unknown>>(
 }
 
 /** First column of the first row, as a number. */
-export async function scalar(sql: string, params: unknown[] = []): Promise<number> {
+export async function scalar(
+  sql: string,
+  params: unknown[] = [],
+): Promise<number> {
   const [row] = await query(sql, params);
   if (!row) throw new Error(`no row returned for: ${sql}`);
   return Number(Object.values(row)[0]);

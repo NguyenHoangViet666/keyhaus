@@ -160,12 +160,22 @@ function keyboardKeys(layout: KeyboardLayout): {
         height: 5,
       };
     case "75%": {
-      const fRow = row(0, 0, ["a1", "g0.5", ...ones(12, "m1"), "g0.5", "m1", "k1"]);
+      const fRow = row(0, 0, [
+        "a1",
+        "g0.5",
+        ...ones(12, "m1"),
+        "g0.5",
+        "m1",
+        "k1",
+      ]);
       const rows65 = ROWS_65.map((tokens, i) =>
         i === 0 ? ["m1", ...tokens.slice(1)] : tokens,
       );
       return {
-        keys: [...fRow, ...rows65.flatMap((tokens, i) => row(i + 1.25, 0, tokens))],
+        keys: [
+          ...fRow,
+          ...rows65.flatMap((tokens, i) => row(i + 1.25, 0, tokens)),
+        ],
         width: 16,
         height: 6.25,
       };
@@ -173,8 +183,15 @@ function keyboardKeys(layout: KeyboardLayout): {
     case "TKL":
     case "Full": {
       const fRow = row(0, 0, [
-        "a1", "g1", ...ones(4, "m1"), "g0.5", ...ones(4), "g0.5",
-        ...ones(4, "m1"), "g0.25", ...ones(3, "m1"),
+        "a1",
+        "g1",
+        ...ones(4, "m1"),
+        "g0.5",
+        ...ones(4),
+        "g0.5",
+        ...ones(4, "m1"),
+        "g0.25",
+        ...ones(3, "m1"),
       ]);
       const main = ROWS_60.map((tokens, i) =>
         row(i + 1.25, 0, i === 0 ? ["m1", ...tokens.slice(1)] : tokens),
@@ -235,7 +252,10 @@ export function keyboardTopSvg(
 ): string {
   const { keys, width, height } = keyboardKeys(layout);
   const pad = 0.45;
-  const unit = Math.min((W - 160) / (width + pad * 2), (H - 300) / (height + pad * 2));
+  const unit = Math.min(
+    (W - 160) / (width + pad * 2),
+    (H - 300) / (height + pad * 2),
+  );
   const caseW = (width + pad * 2) * unit;
   const caseH = (height + pad * 2) * unit;
   const x0 = (W - caseW) / 2;
@@ -243,7 +263,14 @@ export function keyboardTopSvg(
   const gap = unit * 0.05;
 
   const parts: string[] = [
-    rect(x0, y0 + unit * 0.18, caseW, caseH, shade(colors.case, 0.7), `rx="${n(unit * 0.35)}"`),
+    rect(
+      x0,
+      y0 + unit * 0.18,
+      caseW,
+      caseH,
+      shade(colors.case, 0.7),
+      `rx="${n(unit * 0.35)}"`,
+    ),
     rect(x0, y0, caseW, caseH, colors.case, `rx="${n(unit * 0.35)}"`),
     rect(
       x0 + pad * unit * 0.55,
@@ -268,7 +295,11 @@ export function keyboardTopSvg(
       continue;
     }
     const color =
-      key.role === "accent" ? SIGNAL : key.role === "mod" ? colors.mod : colors.keycap;
+      key.role === "accent"
+        ? SIGNAL
+        : key.role === "mod"
+          ? colors.mod
+          : colors.keycap;
     parts.push(keycap(kx, ky, kw, kh, color));
   }
   return svgDocument(W, H, title, parts.join("\n"));
@@ -314,7 +345,8 @@ export function keyboardSideSvg(title: string, colors: KeyboardColors): string {
       baseY - front - ((x - x0) / length) * (back - front) + 8;
     const top = heights[i] ?? 60;
     const tilt = i < 3 ? 8 : -8;
-    const color = i === 0 ? colors.mod : i === rows - 1 ? colors.mod : colors.keycap;
+    const color =
+      i === 0 ? colors.mod : i === rows - 1 ? colors.mod : colors.keycap;
     parts.push(
       polygon(
         [
@@ -336,7 +368,16 @@ export function keyboardSideSvg(title: string, colors: KeyboardColors): string {
       ),
     );
   }
-  parts.push(rect(x0 + length - 4, baseY - back + 30, 26, 18, shade(colors.case, 0.6), `rx="3"`));
+  parts.push(
+    rect(
+      x0 + length - 4,
+      baseY - back + 30,
+      26,
+      18,
+      shade(colors.case, 0.6),
+      `rx="3"`,
+    ),
+  );
   return svgDocument(W, H, title, parts.join("\n"));
 }
 
@@ -379,7 +420,11 @@ function box(
   ].join("");
 }
 
-export type SwitchColors = { housingTop: string; housingBottom: string; stem: string };
+export type SwitchColors = {
+  housingTop: string;
+  housingBottom: string;
+  stem: string;
+};
 
 /** Mechanical switch seen at an angle: bottom housing, top housing, stem, pins. */
 export function switchSvg(title: string, colors: SwitchColors): string {
@@ -391,7 +436,15 @@ export function switchSvg(title: string, colors: SwitchColors): string {
     rect(x + 200, y + 150, 14, 60, "#B08D3C"),
     rect(x + 135, y + 150, 30, 40, shade(colors.housingBottom, 0.8)),
     box(x, y, size, size * 0.9, 150, colors.housingBottom),
-    box(x + 15, y - 100, size - 30, size * 0.8, 100, colors.housingTop, `opacity="0.92"`),
+    box(
+      x + 15,
+      y - 100,
+      size - 30,
+      size * 0.8,
+      100,
+      colors.housingTop,
+      `opacity="0.92"`,
+    ),
   ];
   const cx = x + 15 + (size - 30) / 2 + size * 0.8 * 0.55 * 0.5;
   const cy = y - 100 - size * 0.8 * 0.4 * 0.5;
@@ -411,10 +464,24 @@ export function switchTopSvg(title: string, colors: SwitchColors): string {
   const cx = W / 2;
   const cy = H / 2;
   const parts = [
-    rect(x - 20, y - 20, size + 40, size + 40, shade(colors.housingBottom, 0.8), `rx="28"`),
+    rect(
+      x - 20,
+      y - 20,
+      size + 40,
+      size + 40,
+      shade(colors.housingBottom, 0.8),
+      `rx="28"`,
+    ),
     rect(x, y, size, size, colors.housingTop, `rx="22"`),
     rect(cx - 70, y + 40, 140, 50, shade(colors.housingTop, 0.7), `rx="8"`),
-    rect(cx - 110, cy - 90, 220, 220, shade(colors.housingTop, 0.88), `rx="16"`),
+    rect(
+      cx - 110,
+      cy - 90,
+      220,
+      220,
+      shade(colors.housingTop, 0.88),
+      `rx="16"`,
+    ),
     rect(cx - 80, cy - 14, 160, 40, colors.stem, `rx="6"`),
     rect(cx - 20, cy - 74, 40, 160, colors.stem, `rx="6"`),
   ];
@@ -435,10 +502,44 @@ export type KeycapColors = {
 export function keycapSetSvg(title: string, colors: KeycapColors): string {
   const unit = 104;
   const rows: Array<Array<[string, number, "base" | "mod" | "accent"]>> = [
-    [["Esc", 1, "accent"], ["1", 1, "base"], ["2", 1, "base"], ["3", 1, "base"], ["4", 1, "base"], ["5", 1, "base"], ["6", 1, "base"], ["7", 1, "base"]],
-    [["Tab", 1.5, "mod"], ["Q", 1, "base"], ["W", 1, "base"], ["E", 1, "base"], ["R", 1, "base"], ["T", 1, "base"], ["Y", 1, "base"], ["U", 0.5, "base"]],
-    [["Caps", 1.75, "mod"], ["A", 1, "base"], ["S", 1, "base"], ["D", 1, "base"], ["F", 1, "base"], ["G", 1, "base"], ["H", 1, "base"]],
-    [["Shift", 2.25, "mod"], ["Z", 1, "base"], ["X", 1, "base"], ["C", 1, "base"], ["V", 1, "base"], ["B", 1, "base"], ["Enter", 0.75, "accent"]],
+    [
+      ["Esc", 1, "accent"],
+      ["1", 1, "base"],
+      ["2", 1, "base"],
+      ["3", 1, "base"],
+      ["4", 1, "base"],
+      ["5", 1, "base"],
+      ["6", 1, "base"],
+      ["7", 1, "base"],
+    ],
+    [
+      ["Tab", 1.5, "mod"],
+      ["Q", 1, "base"],
+      ["W", 1, "base"],
+      ["E", 1, "base"],
+      ["R", 1, "base"],
+      ["T", 1, "base"],
+      ["Y", 1, "base"],
+      ["U", 0.5, "base"],
+    ],
+    [
+      ["Caps", 1.75, "mod"],
+      ["A", 1, "base"],
+      ["S", 1, "base"],
+      ["D", 1, "base"],
+      ["F", 1, "base"],
+      ["G", 1, "base"],
+      ["H", 1, "base"],
+    ],
+    [
+      ["Shift", 2.25, "mod"],
+      ["Z", 1, "base"],
+      ["X", 1, "base"],
+      ["C", 1, "base"],
+      ["V", 1, "base"],
+      ["B", 1, "base"],
+      ["Enter", 0.75, "accent"],
+    ],
   ];
   const x0 = (W - unit * 8) / 2;
   const y0 = (H - unit * 4) / 2;
@@ -446,7 +547,12 @@ export function keycapSetSvg(title: string, colors: KeycapColors): string {
   rows.forEach((keys, r) => {
     let x = x0;
     for (const [label, width, kind] of keys) {
-      const color = kind === "accent" ? colors.accent : kind === "mod" ? colors.mod : colors.base;
+      const color =
+        kind === "accent"
+          ? colors.accent
+          : kind === "mod"
+            ? colors.mod
+            : colors.base;
       const legendColor = kind === "base" ? colors.legend : colors.modLegend;
       const visible = width >= 1;
       if (visible) {
@@ -458,7 +564,9 @@ export function keycapSetSvg(title: string, colors: KeycapColors): string {
           }),
         );
       } else {
-        parts.push(keycap(x + 4, y0 + r * unit + 4, width * unit - 8, unit - 8, color));
+        parts.push(
+          keycap(x + 4, y0 + r * unit + 4, width * unit - 8, unit - 8, color),
+        );
       }
       x += width * unit;
     }
@@ -488,7 +596,11 @@ export function keycapDetailSvg(title: string, colors: KeycapColors): string {
       shade(colors.base, 0.85),
     ),
     rect(380, 620, 40, 60, shade(colors.base, 0.7)),
-    keycap(690, 300, 300, 300, colors.base, { text: "K", color: colors.legend, size: 96 }),
+    keycap(690, 300, 300, 300, colors.base, {
+      text: "K",
+      color: colors.legend,
+      size: 96,
+    }),
     rect(690, 640, 300, 12, colors.accent),
   ];
   return svgDocument(W, H, title, parts.join("\n"));
@@ -508,7 +620,9 @@ export function wristRestSvg(
   const y = 470;
   const w = 760;
   const depth = 200;
-  const parts = [box(x, y, w, depth, 70, color, finish === "resin" ? `opacity="0.85"` : "")];
+  const parts = [
+    box(x, y, w, depth, 70, color, finish === "resin" ? `opacity="0.85"` : ""),
+  ];
   const dx = depth * 0.55;
   const dy = depth * 0.4;
   if (finish === "wood") {
@@ -520,7 +634,12 @@ export function wristRestSvg(
     }
   } else if (finish === "resin") {
     const flecks: Array<[number, number]> = [
-      [0.2, 0.3], [0.35, 0.6], [0.5, 0.25], [0.62, 0.7], [0.78, 0.4], [0.9, 0.55],
+      [0.2, 0.3],
+      [0.35, 0.6],
+      [0.5, 0.25],
+      [0.62, 0.7],
+      [0.78, 0.4],
+      [0.9, 0.55],
     ];
     for (const [fx, fy] of flecks) {
       parts.push(
@@ -571,10 +690,14 @@ function padPattern(
   const out: string[] = [];
   if (pattern === "grid") {
     for (let gx = x + 40; gx < x + w; gx += 40) {
-      out.push(`<line x1="${n(gx)}" y1="${n(y)}" x2="${n(gx)}" y2="${n(y + h)}" stroke="${line}" stroke-width="1.5"/>`);
+      out.push(
+        `<line x1="${n(gx)}" y1="${n(y)}" x2="${n(gx)}" y2="${n(y + h)}" stroke="${line}" stroke-width="1.5"/>`,
+      );
     }
     for (let gy = y + 40; gy < y + h; gy += 40) {
-      out.push(`<line x1="${n(x)}" y1="${n(gy)}" x2="${n(x + w)}" y2="${n(gy)}" stroke="${line}" stroke-width="1.5"/>`);
+      out.push(
+        `<line x1="${n(x)}" y1="${n(gy)}" x2="${n(x + w)}" y2="${n(gy)}" stroke="${line}" stroke-width="1.5"/>`,
+      );
     }
   } else if (pattern === "topo") {
     const centers: Array<[number, number]> = [
@@ -594,11 +717,17 @@ function padPattern(
       for (let wx = x; wx < x + w; wx += 60) {
         d += ` q 15 -14 30 0 t 30 0`;
       }
-      out.push(`<path d="${d}" stroke="${line}" stroke-width="2" fill="none"/>`);
+      out.push(
+        `<path d="${d}" stroke="${line}" stroke-width="2" fill="none"/>`,
+      );
     }
   } else {
     for (let fy = y + 18; fy < y + h; fy += 22) {
-      for (let fx = x + 18 + ((fy - y) % 44 === 18 ? 11 : 0); fx < x + w; fx += 22) {
+      for (
+        let fx = x + 18 + ((fy - y) % 44 === 18 ? 11 : 0);
+        fx < x + w;
+        fx += 22
+      ) {
         out.push(`<circle cx="${n(fx)}" cy="${n(fy)}" r="2" fill="${line}"/>`);
       }
     }
@@ -620,20 +749,38 @@ export function mousePadSvg(
     rect(x, y + 10, w, h, shade(color, 0.6), `rx="22"`),
     rect(x, y, w, h, color, `rx="22"`),
     `<g clip-path="url(#pad)">${padPattern(pattern, x, y, w, h, color)}</g>`,
-    rect(x + 8, y + 8, w - 16, h - 16, "none", `rx="16" stroke="${shade(color, 0.55)}" stroke-width="3" stroke-dasharray="9 6"`),
+    rect(
+      x + 8,
+      y + 8,
+      w - 16,
+      h - 16,
+      "none",
+      `rx="16" stroke="${shade(color, 0.55)}" stroke-width="3" stroke-dasharray="9 6"`,
+    ),
     rect(x + w - 150, y + h - 60, 110, 26, SIGNAL),
   ];
   return svgDocument(W, H, title, parts.join("\n"));
 }
 
 /** Close-up of a corner: stitched edge and rubber base thickness. */
-export function mousePadDetailSvg(title: string, color: string, pattern: PadPattern): string {
+export function mousePadDetailSvg(
+  title: string,
+  color: string,
+  pattern: PadPattern,
+): string {
   const parts = [
     `<defs><clipPath id="corner"><rect x="150" y="150" width="900" height="560" rx="70"/></clipPath></defs>`,
     rect(150, 190, 900, 560, "#2A2A2A", `rx="70"`),
     rect(150, 150, 900, 560, color, `rx="70"`),
     `<g clip-path="url(#corner)">${padPattern(pattern, 150, 150, 900, 560, color)}</g>`,
-    rect(180, 180, 840, 500, "none", `rx="48" stroke="${shade(color, 0.5)}" stroke-width="8" stroke-dasharray="22 14"`),
+    rect(
+      180,
+      180,
+      840,
+      500,
+      "none",
+      `rx="48" stroke="${shade(color, 0.5)}" stroke-width="8" stroke-dasharray="22 14"`,
+    ),
   ];
   return svgDocument(W, H, title, parts.join("\n"));
 }
@@ -711,29 +858,54 @@ function embed(svg: string, x: number, y: number, width: number): string {
   return `<svg x="${n(x)}" y="${n(y)}" width="${n(width)}" height="${n(height)}" viewBox="0 0 ${W} ${H}">${inner}</svg>`;
 }
 
-export function heroKeyboardBannerSvg(title: string, colors: KeyboardColors): string {
+export function heroKeyboardBannerSvg(
+  title: string,
+  colors: KeyboardColors,
+): string {
   const parts = [
     rect(0, 0, HERO_BANNER_WIDTH, HERO_BANNER_HEIGHT, "#E9E5DA"),
     rect(0, HERO_BANNER_HEIGHT - 16, HERO_BANNER_WIDTH, 16, SIGNAL),
     embed(keyboardTopSvg(title, "75%", colors), 620, 20, 980),
   ];
-  return svgDocument(HERO_BANNER_WIDTH, HERO_BANNER_HEIGHT, title, parts.join("\n"));
+  return svgDocument(
+    HERO_BANNER_WIDTH,
+    HERO_BANNER_HEIGHT,
+    title,
+    parts.join("\n"),
+  );
 }
 
-export function heroSwitchBannerSvg(title: string, switches: SwitchColors[]): string {
+export function heroSwitchBannerSvg(
+  title: string,
+  switches: SwitchColors[],
+): string {
   const parts = [rect(0, 0, HERO_BANNER_WIDTH, HERO_BANNER_HEIGHT, INK)];
   switches.slice(0, 3).forEach((colors, i) => {
-    parts.push(embed(switchSvg(title, colors), 640 + i * 300, 120 + (i % 2) * 40, 420));
+    parts.push(
+      embed(switchSvg(title, colors), 640 + i * 300, 120 + (i % 2) * 40, 420),
+    );
   });
   parts.push(rect(0, 0, 16, HERO_BANNER_HEIGHT, SIGNAL));
-  return svgDocument(HERO_BANNER_WIDTH, HERO_BANNER_HEIGHT, title, parts.join("\n"));
+  return svgDocument(
+    HERO_BANNER_WIDTH,
+    HERO_BANNER_HEIGHT,
+    title,
+    parts.join("\n"),
+  );
 }
 
 export function stripBannerSvg(title: string): string {
   const parts = [rect(0, 0, STRIP_BANNER_WIDTH, STRIP_BANNER_HEIGHT, INK)];
   for (let i = 0; i < 14; i += 1) {
     const x = 860 + i * 52;
-    parts.push(keycap(x, 60 + (i % 2) * 12, 44, 44, i % 5 === 0 ? SIGNAL : "#3A3A38"));
+    parts.push(
+      keycap(x, 60 + (i % 2) * 12, 44, 44, i % 5 === 0 ? SIGNAL : "#3A3A38"),
+    );
   }
-  return svgDocument(STRIP_BANNER_WIDTH, STRIP_BANNER_HEIGHT, title, parts.join("\n"));
+  return svgDocument(
+    STRIP_BANNER_WIDTH,
+    STRIP_BANNER_HEIGHT,
+    title,
+    parts.join("\n"),
+  );
 }

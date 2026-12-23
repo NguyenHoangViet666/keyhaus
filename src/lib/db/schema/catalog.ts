@@ -15,14 +15,7 @@ import {
 } from "drizzle-orm/mysql-core";
 
 import { INVENTORY_REASONS, PRODUCT_STATUSES } from "../../domain/enums";
-import {
-  createdAt,
-  dateTime,
-  fk,
-  id,
-  money,
-  timestamps,
-} from "./columns";
+import { createdAt, dateTime, fk, id, money, timestamps } from "./columns";
 import { users } from "./users";
 
 // PLAN 5.2: catalog.

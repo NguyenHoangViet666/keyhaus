@@ -62,7 +62,12 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export const PAYMENT_METHODS = ["cod", "vnpay"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
-export const PAYMENT_STATUSES = ["unpaid", "paid", "refunded", "failed"] as const;
+export const PAYMENT_STATUSES = [
+  "unpaid",
+  "paid",
+  "refunded",
+  "failed",
+] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
 export const PAYMENT_PROVIDERS = ["vnpay", "mock"] as const;
@@ -105,5 +110,10 @@ export const POINT_REASONS = [
 ] as const;
 export type PointReason = (typeof POINT_REASONS)[number];
 
-export const OUTBOX_EMAIL_STATUSES = ["queued", "sent", "failed", "dev"] as const;
+export const OUTBOX_EMAIL_STATUSES = [
+  "queued",
+  "sent",
+  "failed",
+  "dev",
+] as const;
 export type OutboxEmailStatus = (typeof OUTBOX_EMAIL_STATUSES)[number];

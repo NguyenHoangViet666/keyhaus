@@ -41,7 +41,9 @@ export function parseWardsCsv(csvText: string): WardsCsvResult {
     Object.values(record).every((value) => (value ?? "").trim() === "");
 
   const errors: string[] = parsed.errors
-    .filter((error) => error.row === undefined || !isBlank(parsed.data[error.row]))
+    .filter(
+      (error) => error.row === undefined || !isBlank(parsed.data[error.row]),
+    )
     .map((error) => `Dòng ${(error.row ?? 0) + 2}: ${error.message}`);
 
   const fields = parsed.meta.fields ?? [];
@@ -60,7 +62,10 @@ export function parseWardsCsv(csvText: string): WardsCsvResult {
     if (isBlank(record)) return;
     const line = index + 2; // header is line 1
     const rawCode = (record.province_code ?? "").trim();
-    const name = (record.name ?? "").normalize("NFC").replace(/\s+/g, " ").trim();
+    const name = (record.name ?? "")
+      .normalize("NFC")
+      .replace(/\s+/g, " ")
+      .trim();
     const province = findProvince(rawCode);
 
     if (!province) {

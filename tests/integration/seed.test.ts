@@ -15,7 +15,12 @@ import {
   KHACH_POINTS_BALANCE,
 } from "../../scripts/seed/build";
 import { runSeed } from "../../scripts/seed/index";
-import { query, resetTestDatabase, scalar, tableCounts } from "./helpers/test-db";
+import {
+  query,
+  resetTestDatabase,
+  scalar,
+  tableCounts,
+} from "./helpers/test-db";
 
 // PLAN 9 Phase 1 DoD + PLAN 11: reset -> migrate -> seed on keyhaus_test,
 // then check the counts and that the generated history is self-consistent.
@@ -47,7 +52,9 @@ describe("Phase 1 DoD", () => {
   });
 
   it("has at least 120 variants, also counting active products only", async () => {
-    expect(await scalar("SELECT COUNT(*) FROM variants")).toBeGreaterThanOrEqual(120);
+    expect(
+      await scalar("SELECT COUNT(*) FROM variants"),
+    ).toBeGreaterThanOrEqual(120);
     expect(
       await scalar(
         `SELECT COUNT(*) FROM variants v JOIN products p ON p.id = v.product_id
@@ -57,7 +64,11 @@ describe("Phase 1 DoD", () => {
   });
 
   it("has the 4 demo accounts with their roles and the shared password", async () => {
-    const rows = await query<{ email: string; role: string; password_hash: string }>(
+    const rows = await query<{
+      email: string;
+      role: string;
+      password_hash: string;
+    }>(
       "SELECT email, role, password_hash FROM users WHERE email LIKE '%@keyhaus.local' ORDER BY id",
     );
     expect(rows.map((r) => [r.email, r.role])).toEqual([
@@ -114,7 +125,9 @@ describe("catalog", () => {
   });
 
   it("uses the fictional brands", async () => {
-    const brands = await query<{ name: string }>("SELECT name FROM brands ORDER BY id");
+    const brands = await query<{ name: string }>(
+      "SELECT name FROM brands ORDER BY id",
+    );
     expect(brands.map((b) => b.name)).toEqual([
       "Ferrum Labs",
       "Nordkey",
@@ -134,13 +147,17 @@ describe("catalog", () => {
         WHERE p.status = 'active'
         GROUP BY root`,
     );
-    const counts = Object.fromEntries(byCategory.map((r) => [r.root, Number(r.n)]));
+    const counts = Object.fromEntries(
+      byCategory.map((r) => [r.root, Number(r.n)]),
+    );
     expect(counts["ban-phim"]).toBe(24);
     expect(counts.switch).toBe(6);
     expect(counts.keycap).toBe(5);
     expect(counts["ke-tay"]).toBe(3);
     expect(counts["lot-chuot"]).toBe(4);
-    expect(await scalar("SELECT COUNT(*) FROM products WHERE status = 'draft'")).toBe(1);
+    expect(
+      await scalar("SELECT COUNT(*) FROM products WHERE status = 'draft'"),
+    ).toBe(1);
   });
 
   it("prices active variants between 150.000₫ and 4.500.000₫, in whole VND", async () => {
@@ -156,7 +173,12 @@ describe("catalog", () => {
   });
 
   it("has one fully sold-out product and several partly sold-out ones", async () => {
-    const stock = await query<{ slug: string; total: number; zero: number; n: number }>(
+    const stock = await query<{
+      slug: string;
+      total: number;
+      zero: number;
+      n: number;
+    }>(
       `SELECT p.slug, SUM(v.stock) AS total, SUM(v.stock = 0) AS zero, COUNT(*) AS n
          FROM products p JOIN variants v ON v.product_id = p.id
         WHERE p.status = 'active' AND v.is_active = 1
@@ -164,7 +186,9 @@ describe("catalog", () => {
     );
     const soldOut = stock.filter((s) => Number(s.total) === 0);
     expect(soldOut.map((s) => s.slug)).toEqual(["mono-supply-m60-lite"]);
-    const partly = stock.filter((s) => Number(s.zero) > 0 && Number(s.total) > 0);
+    const partly = stock.filter(
+      (s) => Number(s.zero) > 0 && Number(s.total) > 0,
+    );
     expect(partly.length).toBeGreaterThanOrEqual(3);
   });
 
@@ -207,10 +231,14 @@ describe("catalog", () => {
   });
 
   it("stores search_text accent-free and lowercase, and the FULLTEXT index finds 'ban phim'", async () => {
-    const rows = await query<{ search_text: string }>("SELECT search_text FROM products");
+    const rows = await query<{ search_text: string }>(
+      "SELECT search_text FROM products",
+    );
     for (const { search_text } of rows) {
       expect(search_text).toBe(normalize(search_text));
-      expect(search_text).not.toMatch(/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/);
+      expect(search_text).not.toMatch(
+        /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/,
+      );
     }
     // An unaccented query finds every active keyboard (PLAN 6.12).
     const found = await query<{ slug: string }>(
@@ -232,7 +260,9 @@ describe("catalog", () => {
   });
 
   it("points every product image to an SVG in public/seed", async () => {
-    const images = await query<{ url: string }>("SELECT url FROM product_images");
+    const images = await query<{ url: string }>(
+      "SELECT url FROM product_images",
+    );
     expect(images.length).toBeGreaterThan(80);
     for (const { url } of images) {
       expect(url).toMatch(/^\/seed\/[a-z0-9-]+\.svg$/);
@@ -248,15 +278,23 @@ describe("catalog", () => {
   it("ships committed SVGs that match what the generator produces", async () => {
     // The pictures are committed (Next serves only files present at build time),
     // so a generator change without `npm run db:reset` must not slip through.
-    const { images } = await buildSeedData({ now: seededAt, warehouseProvinceCode: "HY" });
+    const { images } = await buildSeedData({
+      now: seededAt,
+      warehouseProvinceCode: "HY",
+    });
     for (const image of images) {
       const file = path.join(process.cwd(), "public", "seed", image.file);
       expect(existsSync(file), image.file).toBe(true);
       expect(readFileSync(file, "utf8"), image.file).toBe(image.svg);
     }
-    const banners = await query<{ image_url: string }>("SELECT image_url FROM banners");
+    const banners = await query<{ image_url: string }>(
+      "SELECT image_url FROM banners",
+    );
     for (const { image_url } of banners) {
-      expect(existsSync(path.join(process.cwd(), "public", image_url)), image_url).toBe(true);
+      expect(
+        existsSync(path.join(process.cwd(), "public", image_url)),
+        image_url,
+      ).toBe(true);
     }
   });
 
@@ -314,12 +352,24 @@ describe("order history", () => {
     const [span] = await query<{ oldest: Date; newest: Date; days: number }>(
       "SELECT MIN(placed_at) AS oldest, MAX(placed_at) AS newest, COUNT(DISTINCT DATE(placed_at)) AS days FROM orders",
     );
-    expect(span?.oldest.getTime()).toBeGreaterThan(seededAt.getTime() - 31 * DAY);
+    expect(span?.oldest.getTime()).toBeGreaterThan(
+      seededAt.getTime() - 31 * DAY,
+    );
     expect(span?.newest.getTime()).toBeLessThanOrEqual(seededAt.getTime());
     expect(Number(span?.days)).toBeGreaterThanOrEqual(15);
-    const statuses = await query<{ status: string }>("SELECT DISTINCT status FROM orders");
+    const statuses = await query<{ status: string }>(
+      "SELECT DISTINCT status FROM orders",
+    );
     expect(statuses.map((s) => s.status).sort()).toEqual(
-      ["cancelled", "completed", "confirmed", "delivered", "pending", "pending_payment", "shipping"].sort(),
+      [
+        "cancelled",
+        "completed",
+        "confirmed",
+        "delivered",
+        "pending",
+        "pending_payment",
+        "shipping",
+      ].sort(),
     );
   });
 
@@ -350,20 +400,30 @@ describe("order history", () => {
     for (const o of orders) {
       const afterCoupon = o.subtotal - o.discount_total;
       expect(Number(o.line_sum), o.code).toBe(o.subtotal);
-      expect(o.total, o.code).toBe(afterCoupon - o.points_discount + o.shipping_fee);
+      expect(o.total, o.code).toBe(
+        afterCoupon - o.points_discount + o.shipping_fee,
+      );
       expect(o.points_discount, o.code).toBe(o.points_used * 100);
-      expect(o.points_earned, o.code).toBe(Math.floor((afterCoupon - o.points_discount) / 10_000));
+      expect(o.points_earned, o.code).toBe(
+        Math.floor((afterCoupon - o.points_discount) / 10_000),
+      );
       if (afterCoupon >= 1_000_000) expect(o.shipping_fee, o.code).toBe(0);
       expect(o.points_discount * 2, o.code).toBeLessThanOrEqual(afterCoupon);
     }
   });
 
   it("records a status timeline that starts at placing and ends at the current status", async () => {
-    const orders = await query<{ id: number; code: string; status: string; payment_method: string }>(
-      "SELECT id, code, status, payment_method FROM orders",
-    );
+    const orders = await query<{
+      id: number;
+      code: string;
+      status: string;
+      payment_method: string;
+    }>("SELECT id, code, status, payment_method FROM orders");
     for (const order of orders) {
-      const events = await query<{ from_status: string | null; to_status: string }>(
+      const events = await query<{
+        from_status: string | null;
+        to_status: string;
+      }>(
         "SELECT from_status, to_status FROM order_events WHERE order_id = ? ORDER BY created_at, id",
         [order.id],
       );
@@ -371,9 +431,13 @@ describe("order history", () => {
       expect(events[0]?.to_status, order.code).toBe(
         order.payment_method === "vnpay" ? "pending_payment" : "pending",
       );
-      expect(events[events.length - 1]?.to_status, order.code).toBe(order.status);
+      expect(events[events.length - 1]?.to_status, order.code).toBe(
+        order.status,
+      );
       for (let i = 1; i < events.length; i += 1) {
-        expect(events[i]?.from_status, order.code).toBe(events[i - 1]?.to_status);
+        expect(events[i]?.from_status, order.code).toBe(
+          events[i - 1]?.to_status,
+        );
       }
     }
   });
@@ -461,8 +525,14 @@ describe("marketing", () => {
     );
     expect(sales).toHaveLength(2);
     const [running, upcoming] = sales;
-    expect(running?.starts_at.getTime()).toBeLessThanOrEqual(seededAt.getTime());
-    expect(Math.abs((running?.ends_at.getTime() ?? 0) - (seededAt.getTime() + 6 * HOUR))).toBeLessThan(1000);
+    expect(running?.starts_at.getTime()).toBeLessThanOrEqual(
+      seededAt.getTime(),
+    );
+    expect(
+      Math.abs(
+        (running?.ends_at.getTime() ?? 0) - (seededAt.getTime() + 6 * HOUR),
+      ),
+    ).toBeLessThan(1000);
     expect(upcoming?.starts_at.getTime()).toBeGreaterThan(seededAt.getTime());
   });
 
@@ -476,7 +546,9 @@ describe("marketing", () => {
         WHERE f.sold <> COALESCE(s.q, 0) OR f.sold > f.quota`,
     );
     expect(mismatches).toEqual([]);
-    expect(await scalar("SELECT SUM(sold) FROM flash_sale_items")).toBeGreaterThan(0);
+    expect(
+      await scalar("SELECT SUM(sold) FROM flash_sale_items"),
+    ).toBeGreaterThan(0);
     // Never more than 2 units at the flash price per order (PLAN 6.1).
     expect(
       await scalar(
@@ -499,8 +571,15 @@ describe("marketing", () => {
               (SELECT COUNT(*) FROM coupon_redemptions r WHERE r.coupon_id = c.id AND r.reverted_at IS NULL) AS redeemed
          FROM coupons c ORDER BY c.code`,
     );
-    expect(coupons.map((c) => c.code)).toEqual(["CHAOBAN", "FREESHIP", "GIAM50K", "HETHAN", "HETLUOT"]);
-    for (const coupon of coupons) expect(coupon.used_count, coupon.code).toBe(Number(coupon.redeemed));
+    expect(coupons.map((c) => c.code)).toEqual([
+      "CHAOBAN",
+      "FREESHIP",
+      "GIAM50K",
+      "HETHAN",
+      "HETLUOT",
+    ]);
+    for (const coupon of coupons)
+      expect(coupon.used_count, coupon.code).toBe(Number(coupon.redeemed));
     const byCode = Object.fromEntries(coupons.map((c) => [c.code, c]));
     expect(byCode.HETHAN?.ends_at.getTime()).toBeLessThan(seededAt.getTime());
     expect(byCode.HETLUOT?.used_count).toBe(byCode.HETLUOT?.usage_limit);
@@ -554,7 +633,9 @@ describe("reviews and questions", () => {
       ),
     ).toBe(7);
     expect(
-      await scalar("SELECT COUNT(*) FROM product_questions WHERE answer IS NULL AND status = 'pending'"),
+      await scalar(
+        "SELECT COUNT(*) FROM product_questions WHERE answer IS NULL AND status = 'pending'",
+      ),
     ).toBe(3);
   });
 });
@@ -566,19 +647,34 @@ describe("demo customers", () => {
       "SELECT status FROM orders WHERE user_id = ? ORDER BY placed_at",
       [id],
     );
-    expect(statuses.map((s) => s.status).sort()).toEqual(
-      ["cancelled", "completed", "delivered", "pending", "shipping"],
-    );
-    expect(await scalar("SELECT points_balance FROM users WHERE id = ?", [id])).toBe(KHACH_POINTS_BALANCE);
+    expect(statuses.map((s) => s.status).sort()).toEqual([
+      "cancelled",
+      "completed",
+      "delivered",
+      "pending",
+      "shipping",
+    ]);
+    expect(
+      await scalar("SELECT points_balance FROM users WHERE id = ?", [id]),
+    ).toBe(KHACH_POINTS_BALANCE);
     const addresses = await query<{ is_default: number }>(
       "SELECT is_default FROM addresses WHERE user_id = ?",
       [id],
     );
     expect(addresses).toHaveLength(2);
     expect(addresses.filter((a) => a.is_default === 1)).toHaveLength(1);
-    expect(await scalar("SELECT COUNT(*) FROM reviews WHERE user_id = ?", [id])).toBe(2);
+    expect(
+      await scalar("SELECT COUNT(*) FROM reviews WHERE user_id = ?", [id]),
+    ).toBe(2);
 
-    const returns = await query<{ status: string; order_status: string; delivered_at: Date; created_at: Date; qty: number; bought: number }>(
+    const returns = await query<{
+      status: string;
+      order_status: string;
+      delivered_at: Date;
+      created_at: Date;
+      qty: number;
+      bought: number;
+    }>(
       `SELECT r.status, o.status AS order_status, o.delivered_at, r.created_at,
               ri.quantity AS qty, oi.quantity AS bought
          FROM return_requests r
@@ -592,21 +688,32 @@ describe("demo customers", () => {
     const [request] = returns;
     expect(request?.status).toBe("requested");
     expect(request?.order_status).toBe("delivered");
-    expect((request?.created_at.getTime() ?? 0) - (request?.delivered_at.getTime() ?? 0)).toBeLessThan(7 * DAY);
+    expect(
+      (request?.created_at.getTime() ?? 0) -
+        (request?.delivered_at.getTime() ?? 0),
+    ).toBeLessThan(7 * DAY);
     expect(request?.qty).toBeLessThanOrEqual(request?.bought ?? 0);
   });
 
   it("leaves khach2@ with no orders, no cart and no addresses", async () => {
-    const id = await scalar("SELECT id FROM users WHERE email = ?", ["khach2@keyhaus.local"]);
-    expect(await scalar("SELECT COUNT(*) FROM orders WHERE user_id = ?", [id])).toBe(0);
+    const id = await scalar("SELECT id FROM users WHERE email = ?", [
+      "khach2@keyhaus.local",
+    ]);
+    expect(
+      await scalar("SELECT COUNT(*) FROM orders WHERE user_id = ?", [id]),
+    ).toBe(0);
     expect(
       await scalar(
         "SELECT COUNT(*) FROM cart_items ci JOIN carts c ON c.id = ci.cart_id WHERE c.user_id = ?",
         [id],
       ),
     ).toBe(0);
-    expect(await scalar("SELECT COUNT(*) FROM addresses WHERE user_id = ?", [id])).toBe(0);
-    expect(await scalar("SELECT points_balance FROM users WHERE id = ?", [id])).toBe(0);
+    expect(
+      await scalar("SELECT COUNT(*) FROM addresses WHERE user_id = ?", [id]),
+    ).toBe(0);
+    expect(
+      await scalar("SELECT points_balance FROM users WHERE id = ?", [id]),
+    ).toBe(0);
   });
 
   it("gives every other user exactly one default address when they have any", async () => {

@@ -16,9 +16,7 @@ const quoteIdentifier = (name: string) => `\`${name.replaceAll("`", "``")}\``;
 
 /** Name of the database the pool is connected to. */
 export async function currentDatabaseName(): Promise<string | null> {
-  const [rows] = await pool.query<RowDataPacket[]>(
-    "SELECT DATABASE() AS name",
-  );
+  const [rows] = await pool.query<RowDataPacket[]>("SELECT DATABASE() AS name");
   return (rows[0]?.name as string | null | undefined) ?? null;
 }
 
@@ -33,27 +31,32 @@ export async function dropAllTables(): Promise<string[]> {
     const [[current]] = await connection.query<RowDataPacket[]>(
       "SELECT DATABASE() AS name",
     );
-    assertResettableDatabase(
-      current?.name as string | null,
-      getEnv().NODE_ENV,
-    );
+    assertResettableDatabase(current?.name as string | null, getEnv().NODE_ENV);
 
     const [objects] = await connection.query<RowDataPacket[]>(
       `SELECT TABLE_NAME AS name, TABLE_TYPE AS type
          FROM information_schema.TABLES
         WHERE TABLE_SCHEMA = DATABASE()`,
     );
-    const views = objects.filter((o) => o.type === "VIEW").map((o) => String(o.name));
-    const tables = objects.filter((o) => o.type !== "VIEW").map((o) => String(o.name));
+    const views = objects
+      .filter((o) => o.type === "VIEW")
+      .map((o) => String(o.name));
+    const tables = objects
+      .filter((o) => o.type !== "VIEW")
+      .map((o) => String(o.name));
 
     // Same connection for the whole drop: FOREIGN_KEY_CHECKS is per session.
     await connection.query("SET FOREIGN_KEY_CHECKS = 0");
     try {
       if (views.length > 0) {
-        await connection.query(`DROP VIEW IF EXISTS ${views.map(quoteIdentifier).join(", ")}`);
+        await connection.query(
+          `DROP VIEW IF EXISTS ${views.map(quoteIdentifier).join(", ")}`,
+        );
       }
       if (tables.length > 0) {
-        await connection.query(`DROP TABLE IF EXISTS ${tables.map(quoteIdentifier).join(", ")}`);
+        await connection.query(
+          `DROP TABLE IF EXISTS ${tables.map(quoteIdentifier).join(", ")}`,
+        );
       }
     } finally {
       await connection.query("SET FOREIGN_KEY_CHECKS = 1");

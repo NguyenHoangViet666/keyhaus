@@ -21,13 +21,21 @@ const SCRIPT_TIMEOUT = 120_000;
 
 type RunResult = { code: number; stdout: string; stderr: string };
 
-async function npmRun(script: string, args: string[] = [], env: Record<string, string> = {}): Promise<RunResult> {
+async function npmRun(
+  script: string,
+  args: string[] = [],
+  env: Record<string, string> = {},
+): Promise<RunResult> {
   try {
-    const { stdout, stderr } = await exec("npm", ["run", "--silent", script, "--", ...args], {
-      cwd: process.cwd(),
-      env: { ...process.env, ...env },
-      timeout: SCRIPT_TIMEOUT,
-    });
+    const { stdout, stderr } = await exec(
+      "npm",
+      ["run", "--silent", script, "--", ...args],
+      {
+        cwd: process.cwd(),
+        env: { ...process.env, ...env },
+        timeout: SCRIPT_TIMEOUT,
+      },
+    );
     return { code: 0, stdout, stderr };
   } catch (error) {
     const failed = error as { code?: number; stdout?: string; stderr?: string };
@@ -63,9 +71,17 @@ describe("npm run db:reset", () => {
       expect(result.stdout).toMatch(
         /\[keyhaus_test\] Seed xong: products \d+, variants \d+, orders 60, reviews 30, users \d+\./,
       );
-      expect(await scalar("SELECT COUNT(*) FROM products WHERE status = 'active'")).toBeGreaterThanOrEqual(40);
-      expect(await scalar("SELECT COUNT(*) FROM variants")).toBeGreaterThanOrEqual(120);
-      expect(await scalar("SELECT COUNT(*) FROM users WHERE email LIKE '%@keyhaus.local'")).toBe(4);
+      expect(
+        await scalar("SELECT COUNT(*) FROM products WHERE status = 'active'"),
+      ).toBeGreaterThanOrEqual(40);
+      expect(
+        await scalar("SELECT COUNT(*) FROM variants"),
+      ).toBeGreaterThanOrEqual(120);
+      expect(
+        await scalar(
+          "SELECT COUNT(*) FROM users WHERE email LIKE '%@keyhaus.local'",
+        ),
+      ).toBe(4);
     },
     SCRIPT_TIMEOUT,
   );
@@ -136,7 +152,11 @@ describe("npm run db:import-wards", () => {
     async () => {
       const before = await wards();
       const file = path.join(tmpDir, "bad.csv");
-      await writeFile(file, "province_code,name\nHN,Phường Mới\nXX,Phường Lạ\n", "utf8");
+      await writeFile(
+        file,
+        "province_code,name\nHN,Phường Mới\nXX,Phường Lạ\n",
+        "utf8",
+      );
 
       const result = await npmRun("db:import-wards", [file]);
       expect(result.code).toBe(1);
@@ -168,21 +188,40 @@ describe("npm run jobs", () => {
           WHERE v.is_active AND p.status = 'active' AND v.stock > 3`,
       );
       const stock = await stockOf(variantId);
-      const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000);
-      const overdue = await order(userId, [[variantId, 1]], { paymentMethod: "vnpay" }, minutesAgo(16));
-      const waiting = await order(userId, [[variantId, 1]], { paymentMethod: "vnpay" }, minutesAgo(5));
-      const old = await order(userId, [[variantId, 1]], {}, minutesAgo(60 * 24 * 9));
-      await query("UPDATE orders SET status = 'delivered', delivered_at = ? WHERE code = ?", [
-        minutesAgo(60 * 24 * 7 + 1),
-        old.order.code,
-      ]);
+      const minutesAgo = (minutes: number) =>
+        new Date(Date.now() - minutes * 60_000);
+      const overdue = await order(
+        userId,
+        [[variantId, 1]],
+        { paymentMethod: "vnpay" },
+        minutesAgo(16),
+      );
+      const waiting = await order(
+        userId,
+        [[variantId, 1]],
+        { paymentMethod: "vnpay" },
+        minutesAgo(5),
+      );
+      const old = await order(
+        userId,
+        [[variantId, 1]],
+        {},
+        minutesAgo(60 * 24 * 9),
+      );
+      await query(
+        "UPDATE orders SET status = 'delivered', delivered_at = ? WHERE code = ?",
+        [minutesAgo(60 * 24 * 7 + 1), old.order.code],
+      );
       expect(await stockOf(variantId)).toBe(stock - 3);
 
       const smtp = await startSmtp();
       try {
         const env = { SMTP_HOST: "127.0.0.1", SMTP_PORT: String(smtp.port) };
         // Two at once, as when a slow run meets the next one.
-        const runs = await Promise.all([npmRun("jobs", [], env), npmRun("jobs", [], env)]);
+        const runs = await Promise.all([
+          npmRun("jobs", [], env),
+          npmRun("jobs", [], env),
+        ]);
         expect(runs.map((run) => run.stderr)).toEqual(["", ""]);
         expect(runs.map((run) => run.code)).toEqual([0, 0]);
         const again = await npmRun("jobs", [], env);
@@ -196,11 +235,16 @@ describe("npm run jobs", () => {
       }
 
       expect((await orderRow(overdue.order.code)).status).toBe("cancelled");
-      expect((await orderRow(waiting.order.code)).status).toBe("pending_payment");
+      expect((await orderRow(waiting.order.code)).status).toBe(
+        "pending_payment",
+      );
       expect((await orderRow(old.order.code)).status).toBe("completed");
       expect(await stockOf(variantId)).toBe(stock - 2);
       expect(
-        await query("SELECT status, error FROM outbox_emails WHERE `to` = ? AND status <> 'dev'", [email]),
+        await query(
+          "SELECT status, error FROM outbox_emails WHERE `to` = ? AND status <> 'dev'",
+          [email],
+        ),
       ).toEqual([{ status: "sent", error: null }]);
     },
     SCRIPT_TIMEOUT,
@@ -214,10 +258,18 @@ describe("npm run jobs", () => {
         `SELECT MIN(v.id) FROM variants v JOIN products p ON p.id = v.product_id
           WHERE v.is_active AND p.status = 'active' AND v.stock > 3`,
       );
-      await order(userId, [[variantId, 1]], { paymentMethod: "vnpay" }, new Date(Date.now() - 16 * 60_000));
+      await order(
+        userId,
+        [[variantId, 1]],
+        { paymentMethod: "vnpay" },
+        new Date(Date.now() - 16 * 60_000),
+      );
       const smtp = await startSmtp();
       await smtp.close();
-      const result = await npmRun("jobs", [], { SMTP_HOST: "127.0.0.1", SMTP_PORT: String(smtp.port) });
+      const result = await npmRun("jobs", [], {
+        SMTP_HOST: "127.0.0.1",
+        SMTP_PORT: String(smtp.port),
+      });
       expect(result.stdout).toContain("Đơn quá hạn thanh toán đã hủy: 1");
       expect(result.stdout).toContain("Email đã gửi: 0, gửi lỗi: 1");
       const [mail] = await query<{ status: string; error: string }>(

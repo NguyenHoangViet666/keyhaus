@@ -18,14 +18,7 @@ import {
   RETURN_STATUSES,
   REVIEW_STATUSES,
 } from "../../domain/enums";
-import {
-  createdAt,
-  dateTime,
-  fk,
-  id,
-  money,
-  timestamps,
-} from "./columns";
+import { createdAt, dateTime, fk, id, money, timestamps } from "./columns";
 import { products } from "./catalog";
 import { orderItems, orders } from "./orders";
 import { users } from "./users";

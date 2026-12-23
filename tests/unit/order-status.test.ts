@@ -33,9 +33,9 @@ describe("canTransition (PLAN 6.5)", () => {
       const allowed =
         DIAGRAM.find(([a, b]) => a === from && b === to)?.[2] ?? [];
       it(`${from} -> ${to}: ${allowed.join(", ") || "nobody"}`, () => {
-        expect(ACTORS.filter((actor) => canTransition(from, to, actor))).toEqual(
-          allowed,
-        );
+        expect(
+          ACTORS.filter((actor) => canTransition(from, to, actor)),
+        ).toEqual(allowed);
       });
     }
   }

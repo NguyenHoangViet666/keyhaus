@@ -13,7 +13,9 @@ describe("normalize (PLAN 6.12)", () => {
     expect(normalize("Bàn phím Cơ")).toBe("ban phim co");
     expect(normalize("Đắk Lắk")).toBe("dak lak");
     expect(normalize("ĐƯỜNG Đỗ")).toBe("duong do");
-    expect(normalize("Hưng Yên, Thừa Thiên–Huế")).toBe("hung yen, thua thien–hue");
+    expect(normalize("Hưng Yên, Thừa Thiên–Huế")).toBe(
+      "hung yen, thua thien–hue",
+    );
   });
 
   it("treats precomposed (NFC) and decomposed (NFD) input the same", () => {
@@ -39,7 +41,9 @@ describe("slugify", () => {
   it("keeps only a-z0-9 joined by single dashes", () => {
     expect(slugify("Bàn phím 75%")).toBe("ban-phim-75");
     expect(slugify("Slate & Co.")).toBe("slate-co");
-    expect(slugify("  --Cáp xoắn USB-C (1.5m)--  ")).toBe("cap-xoan-usb-c-1-5m");
+    expect(slugify("  --Cáp xoắn USB-C (1.5m)--  ")).toBe(
+      "cap-xoan-usb-c-1-5m",
+    );
     expect(slugify("Đồ dùng hằng ngày")).toBe("do-dung-hang-ngay");
   });
 
@@ -56,7 +60,14 @@ describe("slugify", () => {
 describe("buildSearchText", () => {
   it("normalizes every part and keeps the first occurrence of each word", () => {
     expect(
-      buildSearchText(["Nordkey N75", "Bàn phím 75% Nordkey", null, undefined, "", "Gateron Yellow Pro"]),
+      buildSearchText([
+        "Nordkey N75",
+        "Bàn phím 75% Nordkey",
+        null,
+        undefined,
+        "",
+        "Gateron Yellow Pro",
+      ]),
     ).toBe("nordkey n75 ban phim 75% gateron yellow pro");
   });
 

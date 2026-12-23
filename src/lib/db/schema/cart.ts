@@ -76,10 +76,7 @@ export const wishlistItems = mysqlTable(
     ...timestamps(),
   },
   (t) => [
-    uniqueIndex("wishlist_items_user_product_unique").on(
-      t.userId,
-      t.productId,
-    ),
+    uniqueIndex("wishlist_items_user_product_unique").on(t.userId, t.productId),
     index("wishlist_items_product_id_idx").on(t.productId),
   ],
 );

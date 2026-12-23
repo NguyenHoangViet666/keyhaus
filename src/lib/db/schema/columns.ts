@@ -29,7 +29,9 @@ export const dateTime = (name: string) =>
 export const money = (name: string) => int(name, { unsigned: true });
 
 export const createdAt = () =>
-  dateTime("created_at").notNull().default(sql`CURRENT_TIMESTAMP(3)`);
+  dateTime("created_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP(3)`);
 
 /**
  * `updated_at` is refreshed by Drizzle on every `db.update()` (`$onUpdate`).
