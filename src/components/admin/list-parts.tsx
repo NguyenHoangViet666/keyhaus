@@ -12,7 +12,7 @@ import { FilterForm } from "./filter-form";
 /** Filters of a list as they are on the URL; null or "" = not used. */
 export type FilterValues = Readonly<Record<string, string | null>>;
 
-const usedFilters = (filters: FilterValues): Record<string, string> =>
+export const usedFilters = (filters: FilterValues): Record<string, string> =>
   Object.fromEntries(
     Object.entries(filters).flatMap(([key, value]) =>
       value ? [[key, value]] : [],

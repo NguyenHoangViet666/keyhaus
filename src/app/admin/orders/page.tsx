@@ -11,9 +11,11 @@ import {
   optionsOf,
   SearchFilter,
   SelectFilter,
+  usedFilters,
 } from "@/components/admin/list-parts";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { Badge } from "@/components/ui/badge";
+import { buttonClasses } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -46,14 +48,27 @@ export default function OrdersPage(props: PageProps<"/admin/orders">) {
 }
 
 async function Orders({ searchParams }: PageProps<"/admin/orders">) {
-  await requireRole(STAFF_ROLES, PATH);
+  const user = await requireRole(STAFF_ROLES, PATH);
   const params = await searchParams;
   const filters = readOrderFilters(params);
   const page = await listOrders(filters, parsePageParam(params.page));
 
   return (
     <AdminPage>
-      <AdminHeading title="Đơn hàng" />
+      <AdminHeading
+        title="Đơn hàng"
+        actions={
+          user.role === "admin" && page.total > 0 ? (
+            // A plain link: this is a file, not a page to prefetch.
+            <a
+              href={`/api/admin/export/orders?${new URLSearchParams(usedFilters(filters))}`}
+              className={buttonClasses({ variant: "secondary" })}
+            >
+              Xuất CSV {page.total.toLocaleString("vi-VN")} đơn
+            </a>
+          ) : null
+        }
+      />
       <FilterBar pathname={PATH} filters={filters}>
         <SearchFilter
           value={filters.q}
