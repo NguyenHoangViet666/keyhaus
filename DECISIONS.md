@@ -366,10 +366,14 @@
 ## 2026-12-24: Phase 10, nội dung E2E
 - Kịch bản 1 đòi dùng 100 điểm trong khi tài khoản mới có 0 điểm. Admin cộng 150 điểm ở `/admin/users`, không ghi thẳng vào database, nên luồng đó cũng được kiểm.
 - Số tiền trong test tính tay từ dữ liệu mẫu và PLAN 6.2 đến 6.6, phép tính ghi ở đầu mỗi file. Test không lấy số từ trang rồi so lại với chính nó.
-- `/dev/mailbox` trả 404 ở bản production và giữ nguyên như vậy. E2E đọc thư trong `outbox_emails` và kiểm trang này là 404. Việc hộp thư có hiện thư xác nhận đơn được kiểm ở `tests/integration/orders.test.ts` qua đúng hàm đọc của trang.
+- `/dev/mailbox` trả 404 ở bản production và giữ nguyên như vậy. E2E đọc thư trong `outbox_emails` và kiểm trang này là 404. Việc hộp thư có hiện thư xác nhận đơn được kiểm ở `tests/integration/orders.test.ts` qua đúng hàm đọc của trang. Trang thật đã mở tay một lần bằng `npm run dev` sau khi đặt đơn: có thư, đúng mã đơn và tổng tiền.
 - Bấm trước khi trang hydrate (nợ từ Phase 5) đã có test: giữ các file script lại, chọn lọc, chọn biến thể, thêm giỏ, đặt hàng, rồi mới thả. Đã thử tắt `useEarlyChoices`: hai trong ba test đỏ.
 - Mỗi test đỏ nếu console trình duyệt có lỗi (ngoại lệ, hydration, CSP chặn).
 - axe quét các trang chính ở hai kiểu xem: sáng trên desktop, tối trên điện thoại, theo WCAG 2.2 A và AA.
 
 ## 2026-12-24: Phase 10, format
 - `npm run format` chưa từng chạy trên 26 file cũ. Đã chạy trong một commit riêng; bản minify của cả 26 file trước và sau giống hệt nhau.
+
+## 2026-12-24: Phase 10, chạy lại README từ clone mới
+- Chạy trong một compose project riêng (`keyhaus-verify`, MySQL ở cổng 3406, volume mới) để không xóa volume đang dùng. Khác README đúng một chỗ: cổng trong ba dòng `DATABASE_URL*`.
+- Đã chạy: `docker compose up`, `npm install`, migrate, seed, dev, build, start, check, test:int, test:e2e, coverage, jobs, db:reset, db:generate, format. Không thử `npx playwright install` (máy này có sẵn trình duyệt), `db:studio` và `db:import-wards` (lệnh này có test tích hợp).
