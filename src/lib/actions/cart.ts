@@ -137,14 +137,21 @@ export async function applyCouponAction(
     ? await readCart(owner, { couponCode: code, now: new Date() })
     : null;
   if (!cart?.coupon) return fail(EMPTY, { values });
-  if (!cart.coupon.applied) {
-    const message = cart.coupon.message ?? "Không dùng được mã này";
+  const { applied, notNeeded, message: note } = cart.coupon;
+  if (!applied && !notNeeded) {
+    const message = note ?? "Không dùng được mã này";
     return fail(message, { fieldErrors: { code: [message] }, values });
   }
 
   await setCouponCookie(code);
   refresh();
-  return { ok: true, data: undefined, message: `Đã áp dụng mã ${code}.` };
+  return {
+    ok: true,
+    data: undefined,
+    message: notNeeded
+      ? `Đã lưu mã ${code}. ${note}.`
+      : `Đã áp dụng mã ${code}.`,
+  };
 }
 
 export async function removeCouponAction(): Promise<ActionResult> {

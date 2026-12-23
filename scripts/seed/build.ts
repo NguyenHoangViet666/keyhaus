@@ -54,7 +54,7 @@ import {
   type OrderItemInput,
   type OrderTotalsInput,
 } from "@/lib/domain/pricing";
-import { baseShippingFee, isFreeShippingAmount } from "@/lib/domain/shipping";
+import { baseShippingFee } from "@/lib/domain/shipping";
 import { buildSearchText } from "@/lib/domain/text";
 import { getProvince } from "@/lib/geo/provinces";
 
@@ -1739,10 +1739,7 @@ export async function buildSeedData({
         },
         usedByUser: state.perUser.get(customerId) ?? 0,
       });
-      // The simulated customer does not waste a free-shipping coupon on an order that ships free anyway.
-      const pointless =
-        def.type === "free_shipping" && isFreeShippingAmount(totals.subtotal);
-      if (withCoupon.couponApplied && !pointless) {
+      if (withCoupon.couponApplied) {
         coupon = state;
         totals = withCoupon;
       } else if (plan.couponRequired) {

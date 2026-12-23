@@ -7,6 +7,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { applyCouponAction, removeCouponAction } from "@/lib/actions/cart";
+import { cn } from "@/lib/cn";
 import type { CartCouponDTO } from "@/lib/data/cart-types";
 
 import { useCart } from "./cart-provider";
@@ -38,11 +39,14 @@ export function CouponForm({ coupon }: { coupon: CartCouponDTO | null }) {
         </div>
         <p
           role="status"
-          className={
+          className={cn(
+            "text-sm leading-5",
             coupon.applied
-              ? "text-sm leading-5 text-ok-text"
-              : "text-sm leading-5 text-danger-text"
-          }
+              ? "text-ok-text"
+              : coupon.notNeeded
+                ? "text-ink-2"
+                : "text-danger-text",
+          )}
         >
           {coupon.applied ? "Đã áp dụng" : coupon.message}
         </p>

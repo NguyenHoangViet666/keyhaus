@@ -238,12 +238,17 @@ export type OrderWarning =
       regularUnits: number;
     }
   | { code: "coupon_rejected"; reason: CouponRejection; message: string }
+  /** A free-shipping coupon on an order that ships free anyway. */
+  | { code: "coupon_not_needed"; message: string }
   | { code: "points_adjusted"; message: string };
 
 export type OrderTotals = {
   lines: PricedLine[];
   subtotal: number;
-  /** Whether the coupon passed; a free-shipping one discounts 0 here. */
+  /**
+   * Whether the order uses the coupon, and uses it up. A free-shipping one
+   * discounts 0 here, and is saved for later when it would change nothing.
+   */
   couponApplied: boolean;
   couponDiscount: number;
   afterCoupon: number;
@@ -300,6 +305,14 @@ export function computeOrderTotals(input: OrderTotalsInput): OrderTotals {
     if (!check.ok) {
       const { reason, message } = check;
       warnings.push({ code: "coupon_rejected", reason, message });
+    } else if (
+      terms?.type === "free_shipping" &&
+      isFreeShippingAmount(subtotal)
+    ) {
+      warnings.push({
+        code: "coupon_not_needed",
+        message: "Đơn đã được miễn phí giao hàng nên chưa cần dùng mã này",
+      });
     } else if (terms) {
       couponApplied = true;
       couponDiscount = discountOf(terms, eligibleSubtotal);

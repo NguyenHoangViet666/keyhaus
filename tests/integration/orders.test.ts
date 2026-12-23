@@ -334,6 +334,40 @@ describe("placing an order (PLAN 6.2, 6.7)", () => {
   });
 });
 
+describe("a free-shipping coupon on an order that ships free anyway", () => {
+  it("is not used up, and still works for the next order", async () => {
+    const { userId } = await createCustomer({ provinceCode: "HCM" });
+    await addCoupon("T-SHIP2", { type: "free_shipping", value: 0 });
+    const uses = async (orderId: number) => ({
+      usedCount: await usedCountOf("T-SHIP2"),
+      redemptions: await scalar(
+        "SELECT COUNT(*) FROM coupon_redemptions WHERE order_id = ?",
+        [orderId],
+      ),
+    });
+    const { order: big } = await order(userId, [[a.id, 4]], {
+      couponCode: "T-SHIP2",
+    });
+    expect(await orderRow(big.code)).toMatchObject({
+      shipping_fee: 0,
+      total: 1_200_000,
+      coupon_code: null,
+    });
+    expect(await uses(big.id)).toEqual({ usedCount: 0, redemptions: 0 });
+
+    // One use per customer, and it is still there.
+    const { order: small } = await order(userId, [[a.id, 3]], {
+      couponCode: "T-SHIP2",
+    });
+    expect(await orderRow(small.code)).toMatchObject({
+      shipping_fee: 0,
+      total: 900_000,
+      coupon_code: "T-SHIP2",
+    });
+    expect(await uses(small.id)).toEqual({ usedCount: 1, redemptions: 1 });
+  });
+});
+
 describe("refusals change nothing", () => {
   /** Everything an order could have touched. */
   const snapshot = async (userId: number) => ({

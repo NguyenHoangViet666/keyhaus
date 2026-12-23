@@ -820,6 +820,28 @@ describe("coupon in the cart (PLAN 6.3)", () => {
     });
   });
 
+  it("keeps a free-shipping code for later while the order ships free anyway", async () => {
+    await coupon("T-SHIP2", { type: "free_shipping", value: 0 });
+    await add(b, 2);
+    const message = "Đơn đã được miễn phí giao hàng nên chưa cần dùng mã này";
+    expect(await applyCoupon("T-SHIP2")).toMatchObject({
+      ok: true,
+      message: `Đã lưu mã T-SHIP2. ${message}.`,
+    });
+    expect(await getCart()).toMatchObject({
+      coupon: { code: "T-SHIP2", applied: false, notNeeded: true, message },
+      shippingFee: 0,
+      total: 1_000_000,
+    });
+    // Below 1.000.000₫ it starts to work by itself.
+    await setQuantity(b, 1);
+    expect(await getCart()).toMatchObject({
+      coupon: { code: "T-SHIP2", applied: true, message: null },
+      shippingFee: 0,
+      total: 500_000,
+    });
+  });
+
   it("does not follow the next person after signing out", async () => {
     await coupon("T-MUOI");
     await signIn();

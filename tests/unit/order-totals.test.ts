@@ -248,6 +248,43 @@ describe("computeOrderTotals", () => {
     }
   });
 
+  it("leaves a free_shipping coupon out of an order that ships free anyway", () => {
+    const freeship = use(
+      coupon({ type: "free_shipping", value: 0, minSubtotal: 0 }),
+    );
+    const at = (price: number) =>
+      total({
+        items: [keyboard({ price })],
+        coupon: freeship,
+        route: route("HCM"),
+      });
+    const enough = at(1_000_000);
+    expect(enough).toMatchObject({
+      couponApplied: false,
+      shippingFee: 0,
+      total: 1_000_000,
+    });
+    expect(enough.warnings).toEqual([
+      {
+        code: "coupon_not_needed",
+        message: "Đơn đã được miễn phí giao hàng nên chưa cần dùng mã này",
+      },
+    ]);
+    // One dong less and it is worth something again.
+    expect(at(999_999)).toMatchObject({
+      couponApplied: true,
+      shippingFee: 0,
+      warnings: [],
+    });
+    // What is wrong with the code comes first.
+    expect(
+      total({
+        items: [keyboard({ price: 1_000_000 })],
+        coupon: use(coupon({ type: "free_shipping", isActive: false })),
+      }).warnings,
+    ).toMatchObject([{ code: "coupon_rejected", reason: "not_found" }]);
+  });
+
   describe("flash-sale lines", () => {
     const items = [keyboard(), pack({ quantity: 3, offer: offer() })];
 

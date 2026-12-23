@@ -213,8 +213,10 @@ export async function readCartTotals(
     points,
     route,
   });
-  const rejection = totals.warnings.find(
-    (warning) => warning.code === "coupon_rejected",
+  const couponWarning = totals.warnings.find(
+    (warning) =>
+      warning.code === "coupon_rejected" ||
+      warning.code === "coupon_not_needed",
   );
   const cart: CartView = {
     lines,
@@ -226,7 +228,10 @@ export async function readCartTotals(
         : {
             code: couponCode,
             applied: totals.couponApplied,
-            message: rejection?.message ?? null,
+            ...(couponWarning?.code === "coupon_not_needed" && {
+              notNeeded: true as const,
+            }),
+            message: couponWarning?.message ?? null,
           },
     subtotal: totals.subtotal,
     couponDiscount: totals.couponDiscount,

@@ -244,7 +244,7 @@
 - Email đơn COD xếp hàng lúc đặt, đơn VNPay lúc tiền về. Thư ghi vào `outbox_emails` trong cùng transaction với đơn, gửi sau khi commit. Thư chưa gửi được thì `npm run jobs` gửi. Cách hai tiến trình tránh gửi trùng đã đổi, xem "Sau soát cuối, gửi thư".
 - Đơn quá hạn bị hủy theo ba đường: khách mở trang đơn hoặc trang kết quả của mình, bấm thanh toán lại, hoặc `npm run jobs`. Đường thứ tư thêm sau soát cuối: nhân viên mở trang đơn. Không có tiến trình nền trong app nên server thật cần cron chạy `npm run jobs` mỗi phút tới vài phút.
 - `npm run jobs` chạy ngoài Next nên không gọi được `updateTag`; trang sản phẩm hiện tồn kho mới trễ tối đa 5 phút. Hủy trong lúc render trang thì làm mới tag qua `after()`.
-- `coupon_redemptions.discount_amount` của mã miễn phí ship ghi đúng phần phí ship đã được bớt.
+- `coupon_redemptions.discount_amount` của mã miễn phí ship ghi đúng phần phí ship đã được bớt. Sau soát cuối (N3): đơn đủ 1.000.000₫ đã được miễn phí ship thì mã này không được tính là đã dùng (không trừ lượt, không ghi redemption, đơn không ghi mã). `computeOrderTotals` quyết định việc đó, nên giỏ, checkout và đặt hàng luôn giống nhau. Mã vẫn nằm trong cookie, ô mã giảm giá ghi "chưa cần dùng mã này", và tự có tác dụng khi đơn xuống dưới 1.000.000₫. Đặt hàng xong thì cookie vẫn xóa như mọi mã khác.
 
 ## 2026-12-23: Phase 6, sổ địa chỉ
 - Tối đa 10 địa chỉ. Địa chỉ đầu tiên luôn là mặc định; xoá địa chỉ mặc định thì địa chỉ mới nhất lên thay. Ô xã/phường là ô nhập tự do, có gợi ý (`<datalist>`) khi bảng `wards` có dữ liệu.

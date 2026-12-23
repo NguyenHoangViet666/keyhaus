@@ -36,6 +36,8 @@ export type CartLineDTO = {
 export type CartCouponDTO = {
   code: string;
   applied: boolean;
+  /** Valid, but it would change nothing: kept until the order needs it. */
+  notNeeded?: true;
   /** Why it does not apply right now. */
   message: string | null;
 };
