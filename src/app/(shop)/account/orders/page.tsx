@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { AccountHeading } from "@/components/account/account-heading";
 import { OrderList } from "@/components/orders/order-list";
+import { OrderListSkeleton } from "@/components/orders/order-skeletons";
 import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
@@ -62,11 +63,10 @@ async function Orders({ searchParams }: Pick<Props, "searchParams">) {
 
 function OrdersSkeleton() {
   return (
-    <div aria-busy="true" className="flex flex-col gap-4">
+    <div aria-busy="true" className="flex flex-col gap-6">
       <span className="sr-only">Đang tải đơn hàng</span>
-      {Array.from({ length: 4 }, (_, index) => (
-        <Skeleton key={index} className="h-20" />
-      ))}
+      <Skeleton className="h-5 w-14" />
+      <OrderListSkeleton rows={6} />
     </div>
   );
 }

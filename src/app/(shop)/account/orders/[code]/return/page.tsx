@@ -6,9 +6,9 @@ import { Suspense } from "react";
 
 import { AccountHeading } from "@/components/account/account-heading";
 import { ReturnForm } from "@/components/after-sales/return-form";
-import { FormSkeleton } from "@/components/forms/form-skeleton";
 import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth/dal";
 import { getReturnOptions } from "@/lib/data/after-sales";
 import { getOrder, settleBeforeReading } from "@/lib/data/orders";
@@ -24,7 +24,7 @@ export default function ReturnPage({ params }: Props) {
   return (
     <>
       <AccountHeading title="Yêu cầu đổi trả" />
-      <Suspense fallback={<FormSkeleton fields={4} />}>
+      <Suspense fallback={<ReturnSkeleton />}>
         <Return params={params} />
       </Suspense>
     </>
@@ -81,7 +81,7 @@ async function Return({ params }: Pick<Props, "params">) {
       <div className="flex flex-col gap-2 text-sm leading-6">
         <Link
           href={`/account/orders/${code}`}
-          className="inline-flex items-center gap-2 self-start underline-offset-4 hover:underline"
+          className="inline-flex min-h-6 items-center gap-2 self-start underline-offset-4 hover:underline pointer-coarse:min-h-10"
         >
           <ArrowLeft aria-hidden className="size-4" />
           <span>
@@ -108,6 +108,43 @@ async function Return({ params }: Pick<Props, "params">) {
           remaining: left.get(item.id) ?? 0,
         }))}
       />
+    </div>
+  );
+}
+
+/** The lines to pick from, the reasons, the note. */
+function ReturnSkeleton() {
+  return (
+    <div aria-busy="true" className="flex max-w-3xl flex-col gap-8">
+      <span className="sr-only">Đang tải biểu mẫu</span>
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-5 w-44" />
+        <Skeleton className="h-5 w-64 max-w-full" />
+      </div>
+      <div className="border-t border-ink">
+        {Array.from({ length: 2 }, (_, index) => (
+          <div key={index} className="flex gap-4 border-b border-rule py-4">
+            <Skeleton className="size-16 shrink-0" />
+            <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-2">
+                <Skeleton className="h-4 w-48" />
+                <Skeleton className="h-4 w-28" />
+              </div>
+              <Skeleton className="h-10 w-28 pointer-coarse:h-11" />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-col gap-3.5">
+        <Skeleton className="h-5 w-16" />
+        {Array.from({ length: 5 }, (_, index) => (
+          <Skeleton key={index} className="h-5 w-40" />
+        ))}
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Skeleton className="h-5 w-20" />
+        <Skeleton className="h-28" />
+      </div>
     </div>
   );
 }

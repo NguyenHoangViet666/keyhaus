@@ -6,7 +6,10 @@ import { Suspense } from "react";
 import { AccountHeading } from "@/components/account/account-heading";
 import { LogoutButton } from "@/components/account/logout-button";
 import { OrderList } from "@/components/orders/order-list";
+import { OrderListSkeleton } from "@/components/orders/order-skeletons";
+import { BEST_SELLERS } from "@/components/shop/nav-data";
 import { buttonClasses } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth/dal";
 import { STAFF_ROLES } from "@/lib/auth/types";
@@ -34,13 +37,27 @@ export default function AccountPage() {
 
 function OverviewSkeleton() {
   return (
-    <div aria-busy="true" className="flex flex-col gap-6">
+    <div aria-busy="true" className="flex flex-col gap-8">
       <span className="sr-only">Đang tải thông tin tài khoản</span>
-      <Skeleton className="h-7 w-64" />
-      <div className="grid gap-px sm:grid-cols-2">
-        {Array.from({ length: 4 }, (_, index) => (
-          <Skeleton key={index} className="h-20" />
+      <Skeleton className="h-8 w-56 max-w-full" />
+      <div className="grid border-t border-l border-rule sm:grid-cols-2">
+        {["w-44", "w-28", "w-40", "w-24"].map((width) => (
+          <div
+            key={width}
+            className="flex flex-col gap-2 border-r border-b border-rule p-4"
+          >
+            <Skeleton className="h-3.5 w-24" />
+            <Skeleton className={`h-5 ${width}`} />
+          </div>
         ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Skeleton className="h-10 w-28 pointer-coarse:h-11" />
+        <Skeleton className="h-10 w-32 pointer-coarse:h-11" />
+      </div>
+      <div className="flex flex-col gap-4">
+        <h2 className="text-xl leading-7">Đơn gần đây</h2>
+        <OrderListSkeleton rows={RECENT_ORDERS} />
       </div>
     </div>
   );
@@ -119,7 +136,7 @@ async function Overview() {
           {recent.total > 0 ? (
             <Link
               href="/account/orders"
-              className="text-sm underline underline-offset-4"
+              className="inline-flex min-h-6 items-center text-sm underline underline-offset-4 pointer-coarse:min-h-10"
             >
               Tất cả {recent.total} đơn
             </Link>
@@ -128,7 +145,16 @@ async function Overview() {
         {recent.total > 0 ? (
           <OrderList orders={recent.orders} />
         ) : (
-          <p className="text-sm leading-6 text-ink-2">Bạn chưa đặt đơn nào.</p>
+          <EmptyState
+            title="Bạn chưa đặt đơn nào"
+            description="Đơn đặt xong sẽ hiện ở đây, kèm trạng thái giao hàng."
+            headingLevel="h3"
+            action={
+              <Link href={BEST_SELLERS} className={buttonClasses()}>
+                Xem bàn phím bán chạy
+              </Link>
+            }
+          />
         )}
       </section>
 

@@ -5,6 +5,7 @@ import { Suspense, type ReactNode } from "react";
 
 import { Countdown } from "@/components/catalog/countdown";
 import { OrderAmounts } from "@/components/orders/order-amounts";
+import { AmountsSkeleton } from "@/components/orders/order-skeletons";
 import { PayButton } from "@/components/orders/pay-button";
 import { RefreshAt, RefreshWhileWaiting } from "@/components/orders/refresh";
 import { ReorderButton } from "@/components/orders/reorder-button";
@@ -226,11 +227,26 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 
 function ResultSkeleton() {
   return (
-    <div aria-busy="true" className="flex flex-col gap-6">
+    <div aria-busy="true" className="flex flex-col gap-8">
       <p className="sr-only">Đang tải kết quả đặt hàng</p>
-      <Skeleton className="h-10 w-72 max-w-full" />
-      <Skeleton className="h-8 w-48" />
-      <Skeleton className="h-48" />
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-10 w-72 max-w-full" />
+        <Skeleton className="h-8 w-52" />
+        <Skeleton className="h-14 max-w-xl" />
+      </div>
+      <div className="grid gap-8 border-t border-ink pt-6 sm:grid-cols-2">
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-3.5 w-16" />
+          <Skeleton className="h-12" />
+          <Skeleton className="h-3.5 w-24" />
+          <Skeleton className="h-5 w-48 max-w-full" />
+        </div>
+        <AmountsSkeleton />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Skeleton className="h-10 w-40 pointer-coarse:h-11" />
+        <Skeleton className="h-10 w-40 pointer-coarse:h-11" />
+      </div>
     </div>
   );
 }

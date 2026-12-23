@@ -8,7 +8,7 @@ import {
   CompareFromStorage,
   CompareRemove,
 } from "@/components/catalog/compare-controls";
-import { ProductGridSkeleton } from "@/components/catalog/product-grid";
+import { CompareSkeleton } from "@/components/catalog/compare-skeleton";
 import { productHref } from "@/components/shop/nav-data";
 import { Rating } from "@/components/ui/rating";
 import { cn } from "@/lib/cn";
@@ -34,7 +34,7 @@ export default function ComparePage({ searchParams }: Props) {
           phẩm một lần.
         </p>
       </header>
-      <Suspense fallback={<ProductGridSkeleton count={3} columnCount={3} />}>
+      <Suspense fallback={<CompareSkeleton />}>
         <CompareContent searchParams={searchParams} />
       </Suspense>
     </div>

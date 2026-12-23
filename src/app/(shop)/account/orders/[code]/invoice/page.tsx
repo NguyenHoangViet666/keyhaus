@@ -5,6 +5,10 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { OrderAmounts } from "@/components/orders/order-amounts";
+import {
+  AmountsSkeleton,
+  OrderItemsSkeleton,
+} from "@/components/orders/order-skeletons";
 import { PrintButton } from "@/components/orders/print-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth/dal";
@@ -30,7 +34,7 @@ type Props = PageProps<"/account/orders/[code]/invoice">;
 /** Invoice of one order: on paper only the sheet is left (PLAN 9, Phase 6). */
 export default function InvoicePage({ params }: Props) {
   return (
-    <Suspense fallback={<Skeleton className="h-[40rem]" />}>
+    <Suspense fallback={<InvoiceSkeleton />}>
       <Invoice params={params} />
     </Suspense>
   );
@@ -69,7 +73,7 @@ async function Invoice({ params }: Pick<Props, "params">) {
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link
           href={`/account/orders/${order.code}`}
-          className="inline-flex items-center gap-2 text-sm underline-offset-4 hover:underline"
+          className="inline-flex min-h-6 items-center gap-2 text-sm underline-offset-4 hover:underline pointer-coarse:min-h-10"
         >
           <ArrowLeft aria-hidden className="size-4" />
           Về đơn hàng
@@ -182,5 +186,29 @@ async function Invoice({ params }: Pick<Props, "params">) {
         </p>
       </article>
     </>
+  );
+}
+
+function InvoiceSkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-6">
+      <span className="sr-only">Đang tải hóa đơn</span>
+      <div className="flex items-center justify-between gap-3">
+        <Skeleton className="h-5 w-28" />
+        <Skeleton className="h-10 w-28 pointer-coarse:h-11" />
+      </div>
+      <div className="flex flex-col gap-8 border border-ink p-6 sm:p-10">
+        <div className="flex flex-col gap-6 border-b border-ink pb-6">
+          <Skeleton className="h-6 w-28" />
+          <Skeleton className="h-10 w-96 max-w-full sm:h-14" />
+        </div>
+        <div className="grid gap-6 sm:grid-cols-2">
+          <Skeleton className="h-24" />
+          <Skeleton className="h-24" />
+        </div>
+        <OrderItemsSkeleton rows={2} />
+        <AmountsSkeleton className="w-full sm:max-w-xs sm:self-end" />
+      </div>
+    </div>
   );
 }

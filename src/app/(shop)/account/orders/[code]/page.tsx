@@ -10,6 +10,10 @@ import { Countdown } from "@/components/catalog/countdown";
 import { CancelOrderButton } from "@/components/orders/cancel-order-button";
 import { OrderAmounts } from "@/components/orders/order-amounts";
 import { OrderItems } from "@/components/orders/order-items";
+import {
+  AmountsSkeleton,
+  OrderItemsSkeleton,
+} from "@/components/orders/order-skeletons";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { OrderTimeline } from "@/components/orders/order-timeline";
 import { PayButton } from "@/components/orders/pay-button";
@@ -47,7 +51,7 @@ export default function OrderPage({ params }: Props) {
     <>
       <Link
         href="/account/orders"
-        className="inline-flex items-center gap-2 self-start text-sm underline-offset-4 hover:underline"
+        className="inline-flex min-h-6 items-center gap-2 self-start text-sm underline-offset-4 hover:underline pointer-coarse:min-h-10"
       >
         <ArrowLeft aria-hidden className="size-4" />
         Tất cả đơn hàng
@@ -310,9 +314,31 @@ function OrderSkeleton() {
   return (
     <div aria-busy="true" className="flex flex-col gap-6">
       <span className="sr-only">Đang tải đơn hàng</span>
-      <Skeleton className="h-9 w-64" />
-      <Skeleton className="h-10 w-80 max-w-full" />
-      <Skeleton className="h-64" />
+      <div className="flex flex-col gap-3 border-b border-ink pb-5">
+        <Skeleton className="h-8 w-72 max-w-full" />
+        <Skeleton className="h-6 w-48" />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Skeleton className="h-10 w-28 pointer-coarse:h-11" />
+        <Skeleton className="h-10 w-32 pointer-coarse:h-11" />
+      </div>
+      <div className="grid items-start gap-10 xl:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <OrderItemsSkeleton rows={2} />
+          <AmountsSkeleton className="w-full sm:max-w-sm sm:self-end" />
+        </div>
+        <div className="flex flex-col gap-8">
+          {["Tình trạng đơn", "Giao tới", "Thanh toán"].map((title) => (
+            <Panel key={title} title={title}>
+              <div className="flex flex-col gap-2">
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="h-4 w-52 max-w-full" />
+              </div>
+            </Panel>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

@@ -91,12 +91,34 @@ async function Points({ searchParams }: Pick<Props, "searchParams">) {
 
 function PointsSkeleton() {
   return (
-    <div aria-busy="true" className="flex flex-col gap-4">
+    <div aria-busy="true" className="flex flex-col gap-8">
       <span className="sr-only">Đang tải lịch sử điểm</span>
-      <Skeleton className="h-32" />
-      {Array.from({ length: 5 }, (_, index) => (
-        <Skeleton key={index} className="h-14" />
-      ))}
+      <div className="flex flex-col gap-2 border border-ink p-5">
+        <Skeleton className="h-4 w-16" />
+        <Skeleton className="h-9 w-40" />
+        <Skeleton className="h-5 w-56 max-w-full" />
+      </div>
+      <div className="flex flex-col gap-4">
+        <h2 className="text-xl leading-7">Lịch sử điểm</h2>
+        <div className="border-t border-ink">
+          {Array.from({ length: 5 }, (_, index) => (
+            <div
+              key={index}
+              className="flex justify-between gap-6 border-b border-rule py-4"
+            >
+              <div className="flex flex-col gap-2">
+                <Skeleton className="h-4 w-44" />
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-3 w-28" />
+              </div>
+              <div className="flex flex-col items-end gap-2">
+                <Skeleton className="h-4 w-12" />
+                <Skeleton className="h-3 w-20" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

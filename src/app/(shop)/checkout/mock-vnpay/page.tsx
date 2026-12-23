@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { Countdown } from "@/components/catalog/countdown";
 import { MockPaymentForm } from "@/components/checkout/mock-payment-form";
 import { RefreshAt } from "@/components/orders/refresh";
+import { AmountsSkeleton } from "@/components/orders/order-skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth/dal";
 import { formatVnd } from "@/lib/domain/money";
@@ -26,7 +27,7 @@ type Props = PageProps<"/checkout/mock-vnpay">;
 export default function MockVnpayPage({ searchParams }: Props) {
   return (
     <div className="mx-auto w-full max-w-xl px-4 pt-8 pb-16 lg:px-6 lg:pt-12 lg:pb-24">
-      <Suspense fallback={<Skeleton className="h-96" />}>
+      <Suspense fallback={<MockPaymentSkeleton />}>
         <MockPayment searchParams={searchParams} />
       </Suspense>
     </div>
@@ -75,10 +76,26 @@ async function MockPayment({ searchParams }: Pick<Props, "searchParams">) {
       <MockPaymentForm txnRef={payment.txnRef} />
       <Link
         href={`/account/orders/${payment.orderCode}`}
-        className="text-sm underline underline-offset-4"
+        className="inline-flex min-h-6 items-center self-start text-sm underline underline-offset-4 pointer-coarse:min-h-10"
       >
         Để sau, xem đơn hàng
       </Link>
+    </div>
+  );
+}
+
+function MockPaymentSkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-6 border border-ink p-6">
+      <span className="sr-only">Đang tải trang thanh toán</span>
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-4 w-56 max-w-full" />
+        <Skeleton className="h-8 w-72 max-w-full" />
+        <Skeleton className="h-12" />
+      </div>
+      <AmountsSkeleton rows={2} className="border-y border-rule py-4" />
+      <Skeleton className="h-6 w-32" />
+      <Skeleton className="h-36" />
     </div>
   );
 }

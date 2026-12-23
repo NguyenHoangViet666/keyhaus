@@ -74,10 +74,22 @@ async function Returns({ searchParams }: Pick<Props, "searchParams">) {
 
 function ReturnsSkeleton() {
   return (
-    <div aria-busy="true" className="flex flex-col gap-4">
+    <div aria-busy="true" className="border-t border-ink">
       <span className="sr-only">Đang tải yêu cầu đổi trả</span>
       {Array.from({ length: 2 }, (_, index) => (
-        <Skeleton key={index} className="h-44" />
+        <div
+          key={index}
+          className="flex flex-col gap-4 border-b border-rule py-5"
+        >
+          <div className="flex items-center gap-4">
+            <Skeleton className="h-6 w-36" />
+            <Skeleton className="h-6 w-20" />
+          </div>
+          <Skeleton className="h-4 w-72 max-w-full" />
+          <Skeleton className="h-4 w-56 max-w-full" />
+          <Skeleton className="h-10 w-96 max-w-full" />
+          <Skeleton className="h-4 w-80 max-w-full" />
+        </div>
       ))}
     </div>
   );

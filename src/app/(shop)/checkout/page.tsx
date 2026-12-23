@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { CheckoutPageView } from "@/components/checkout/checkout-page-view";
+import { AmountsSkeleton } from "@/components/orders/order-skeletons";
 import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -80,12 +81,55 @@ function CheckoutSkeleton() {
       className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12"
     >
       <p className="sr-only">Đang tải trang thanh toán</p>
-      <div className="flex flex-col gap-6">
-        <Skeleton className="h-40" />
-        <Skeleton className="h-32" />
-        <Skeleton className="h-32" />
+      <div className="flex min-w-0 flex-col gap-10">
+        {[
+          { title: "Địa chỉ nhận hàng", rows: 2 },
+          { title: "Cách thanh toán", rows: 2 },
+        ].map(({ title, rows }) => (
+          <div key={title} className="flex flex-col gap-4">
+            <h2 className="border-b border-ink pb-3 text-xl leading-7">
+              {title}
+            </h2>
+            <div>
+              {Array.from({ length: rows }, (_, index) => (
+                <div
+                  key={index}
+                  className="flex gap-3 border-b border-rule px-1 py-4"
+                >
+                  <Skeleton className="size-4 shrink-0 rounded-full" />
+                  <div className="flex min-w-0 flex-1 flex-col gap-2">
+                    <Skeleton className="h-4 w-52 max-w-full" />
+                    <Skeleton className="h-4 w-80 max-w-full" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+        <div className="flex flex-col gap-4">
+          <h2 className="border-b border-ink pb-3 text-xl leading-7">
+            Ghi chú
+          </h2>
+          <Skeleton className="h-28" />
+        </div>
       </div>
-      <Skeleton className="h-96" />
+      <div className="flex flex-col gap-5 border border-ink p-5">
+        <h2 className="text-lg leading-6">Đơn hàng</h2>
+        <div className="border-t border-rule">
+          {Array.from({ length: 2 }, (_, index) => (
+            <div key={index} className="flex gap-3 border-b border-rule py-3">
+              <Skeleton className="size-14 shrink-0" />
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <Skeleton className="h-4 w-44 max-w-full" />
+                <Skeleton className="h-4 w-24" />
+              </div>
+            </div>
+          ))}
+        </div>
+        <Skeleton className="h-10 pointer-coarse:h-11" />
+        <AmountsSkeleton className="border-t border-rule pt-4" />
+        <Skeleton className="h-12" />
+      </div>
     </div>
   );
 }

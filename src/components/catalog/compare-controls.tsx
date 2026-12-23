@@ -11,7 +11,7 @@ import { useHydrated } from "@/components/theme/use-hydrated";
 import { MAX_COMPARE } from "@/lib/domain/compare";
 import { COMPARE_KEY } from "@/lib/ui/stored-list";
 
-import { ProductGridSkeleton } from "./product-grid";
+import { CompareSkeleton } from "./compare-skeleton";
 import { readStoredIds, useStoredIds, writeStoredIds } from "./use-stored-list";
 
 export const compareHref = (ids: ReadonlyArray<number>) =>
@@ -32,12 +32,7 @@ export function CompareFromStorage() {
   }, [href, router]);
 
   if (!hydrated || ids.length > 0) {
-    return (
-      <div aria-busy="true">
-        <span className="sr-only">Đang tải bảng so sánh</span>
-        <ProductGridSkeleton count={3} columnCount={3} />
-      </div>
-    );
+    return <CompareSkeleton />;
   }
   return (
     <EmptyState
@@ -78,7 +73,7 @@ export function CompareRemove({
         );
         router.replace(compareHref(remaining), { scroll: false });
       }}
-      className="absolute top-2 right-2 z-10 inline-flex size-8 items-center justify-center rounded-xs border border-photo-ink bg-photo text-photo-ink hover:bg-photo-ink hover:text-photo"
+      className="absolute top-2 right-2 z-10 inline-flex size-8 items-center justify-center rounded-xs border border-photo-ink bg-photo text-photo-ink hover:bg-photo-ink hover:text-photo pointer-coarse:size-10"
     >
       <X aria-hidden className="size-4" />
     </button>
