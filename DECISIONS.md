@@ -414,3 +414,8 @@
 - Dải flash sale ở trang chủ giữ 2 cột trên tablet, không theo "3 cột tablet" của PLAN: dải chỉ có 4 sản phẩm, chia 3 cột thì hàng hai còn một ô và một khoảng trống. Trang `/flash-sale` vẫn 3 cột trên tablet.
 - Ảnh của ô sản phẩm dùng chung `CardPhoto`, nên thẻ flash sale cũng đổi sang ảnh thứ hai khi hover. Dòng flash sale hiện ảnh của đúng biến thể đang sale, ảnh thứ hai là ảnh đầu tiên khác ảnh đó.
 - Toast không còn bóng. `tests/unit/ui-helpers.test.ts` kiểm chỉ dialog và drawer dùng `shadow-*`.
+
+## 2026-12-24: Sửa lỗi soát cuối rồi merge vào `main`
+- Bối cảnh: bước soát cuối của PLAN chỉ báo cáo. Người dùng xem kết quả rồi nhắn "Sửa lỗi rồi merge".
+- Quyết định: sửa V1–V4 và N1–N9, chạy lại đủ bốn cổng, thử lại bốn lỗi vừa trên bản production, rồi fast-forward `main`. Chỉ fast-forward, không force, không tạo PR, không push tag.
+- Hệ quả: `main` có Phase 0–10, phần sửa lỗi và hai file báo cáo. Bản đã cài từ trước cần chạy `npm run db:migrate` (migration `0005`, `0006`).

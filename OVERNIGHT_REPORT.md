@@ -1,6 +1,6 @@
 # Báo cáo tổng
 
-**Kết luận: xong đủ Phase 0 đến 10, mọi cổng kiểm tra xanh, chạy được theo README. Chưa nên mở bán thật: còn 4 lỗi mức vừa trong `REVIEW.md` và chưa thử VNPay, SMTP thật.**
+**Kết luận: xong đủ Phase 0 đến 10, mọi cổng kiểm tra xanh, chạy được theo README. Các lỗi tìm thấy ở bước soát cuối đã sửa hết. Trước khi bán thật còn phải thử VNPay và SMTP thật.**
 
 ## Bảng phase
 
@@ -20,6 +20,8 @@ Giờ Việt Nam. Thời gian gồm cả những lúc tạm dừng theo yêu c�
 | 9 Hoàn thiện        | xanh       | 12-23 23:10 | 12-23 23:55 | Header bảo mật, accessibility, README           |
 | 10 Kiểm thử tổng    | xanh       | 12-23 23:55 | 12-24 00:50 | Unit 634, integration 404, E2E 19, đều đạt hết |
 
+Sau Phase 10: soát cuối ra 4 lỗi vừa và 9 lỗi nhẹ, đã sửa hết ngày 24/12. Cổng sau khi sửa: unit 664, integration 447, E2E 19, đều đạt hết.
+
 ## Chạy thử ngay
 
 Cần Node.js từ 22.12 và Docker.
@@ -32,6 +34,8 @@ npm run db:migrate
 npm run db:seed
 npm run dev
 ```
+
+Đã cài từ trước thì chạy lại `npm run db:migrate`, vì phần sửa lỗi có 2 migration mới.
 
 Mở <http://localhost:3000>. Mật khẩu chung: `KeyHaus@123`
 
@@ -56,11 +60,10 @@ Mã giảm giá: `CHAOBAN`, `GIAM50K`, `FREESHIP`. Để xem báo lỗi: `HETHAN
 
 Không có việc nào bị kẹt giữa chừng (không có `BLOCKERS.md`). Trước khi bán thật cần:
 
-1. **Sửa 4 lỗi mức vừa** trong `REVIEW.md`. Chưa sửa vì bước soát cuối của PLAN chỉ báo cáo.
-2. **VNPay:** đăng ký tài khoản sandbox, điền khóa, chạy thử một lượt thanh toán có IPN thật.
-3. **SMTP thật** để gửi thư. Hiện thư chỉ nằm trong database.
-4. **Cron cho `npm run jobs`** trên server thật.
-5. Chưa thử trên điện thoại thật và với trình đọc màn hình thật.
+1. **VNPay:** đăng ký tài khoản sandbox, điền khóa, chạy thử một lượt thanh toán có IPN thật.
+2. **SMTP thật** để gửi thư. Hiện thư chỉ nằm trong database.
+3. **Cron cho `npm run jobs`** trên server thật. Không có cron thì thư gửi lỗi không được thử lại.
+4. Chưa thử trên điện thoại thật và với trình đọc màn hình thật.
 
 ## Khác PLAN
 
@@ -77,12 +80,12 @@ Không có việc nào bị kẹt giữa chừng (không có `BLOCKERS.md`). Tr�
 
 ## 3 vấn đề nặng nhất trong REVIEW.md
 
-Không có lỗi nghiêm trọng. Không tìm thấy đường nào làm sai tiền, bán lố kho hay xem dữ liệu của người khác.
+Không có lỗi nghiêm trọng. Không tìm thấy đường nào làm sai tiền, bán lố kho hay xem dữ liệu của người khác. Ba vấn đề nặng nhất, **đều đã sửa**:
 
-1. **Thư (V2, V3):** máy chủ thư lỗi một lần là thư đó mất hẳn. Máy chủ thư bị treo có thể làm cả web đứng.
-2. **Đơn VNPay quá hạn (V1):** không tự hủy khi admin mở xem, và admin cũng không hủy được. Hàng bị giữ tới khi khách quay lại hoặc cron chạy.
-3. **Giới hạn đăng nhập (V4):** gửi nhiều request cùng lúc thì vượt được mức 5 lần sai.
+1. **Thư (V2, V3):** thư gửi lỗi giờ được thử lại, và máy chủ thư bị treo không còn làm web đứng.
+2. **Đơn VNPay quá hạn (V1):** tự hủy và trả hàng về kho khi admin mở xem.
+3. **Giới hạn đăng nhập (V4):** gửi nhiều request cùng lúc cũng chỉ thử được 5 mật khẩu sai.
 
 ## Làm tiếp
 
-Mọi phase đã xong. Muốn sửa các lỗi trên thì mở Claude Code trong repo này và nhắn: "Sửa các lỗi trong REVIEW.md, mỗi lỗi kèm test".
+Việc còn lại là mục "Cần người quyết" ở trên. Mục "Khác (ghi chú)" trong `REVIEW.md` còn vài điểm nhỏ để biết, chưa cần sửa.

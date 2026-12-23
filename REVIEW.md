@@ -1,5 +1,30 @@
 # REVIEW: soát lỗi cuối KeyHaus (PLAN 17.4)
 
+## Đã sửa (24/12/2026)
+
+Cả 4 lỗi vừa và 9 lỗi nhẹ đã sửa, mỗi lỗi kèm test. Phần còn lại của file giữ nguyên lời lúc soát, nên mô tả code **trước khi sửa** (commit `d226b5e`). Lý do chọn cách sửa nằm ở `DECISIONS.md`.
+
+| Lỗi        | Giờ thế nào                                                                                                            | Commit    |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------- | --------- |
+| V1         | Admin mở đơn, danh sách, tổng quan hoặc xuất CSV thì đơn quá hạn tự hủy, hàng về kho                                   | `d523e2f` |
+| V2, V3     | Gửi thư không giữ kết nối database, có timeout. Lỗi tạm thời thì thử tối đa 8 lần trong khoảng 22 giờ. Admin thấy thư hỏng | `9367689` |
+| V4         | Bao nhiêu request cùng lúc cũng chỉ so 5 mật khẩu sai mỗi email, 3 thư đặt lại mật khẩu mỗi giờ                        | `18401dd` |
+| N1, N5     | Đóng được yêu cầu đổi trả khi không còn gì phải hoàn. Hủy đơn đang giao phải có lý do                                  | `4a982ab` |
+| N2, N4     | Bán lại sản phẩm còn hàng thì gửi thư báo. Đổi tên thương hiệu, danh mục không ghi đè giá mới                          | `faaf635` |
+| N3         | Đơn đã miễn phí ship thì không trừ lượt mã miễn phí ship                                                               | `99c8f25` |
+| N6, N7     | Câu chữ ở trang kết quả và trang đăng ký nói đúng                                                                      | `19ebb8d` |
+| N8         | Gộp giỏ dừng ở 50 sản phẩm, món thừa được liệt kê để khách chọn                                                        | `73e882a` |
+| N9         | Thẻ flash sale đổi ảnh khi hover, toast bỏ bóng. Giữ 2 cột trên tablet ở trang chủ                                     | `658c999` |
+
+Sau khi sửa: unit 664, integration 447, E2E 19, đều đạt. Bốn lỗi vừa được thử lại trên bản production:
+
+- V1: mở đơn quá hạn, đơn hủy ngay, tồn 30 lên 32 (đơn giữ 2).
+- V3: máy chủ thư giả nhận kết nối rồi im lặng, 12 người cùng xin đặt lại mật khẩu. Lâu nhất 0,4 giây, các trang khác vẫn mở dưới 0,2 giây.
+- V2: 13 thư kẹt ở lượt đó đều nằm chờ. Máy chủ sống lại, ba lượt `npm run jobs` cùng lúc gửi đủ 13 thư, không thư nào gửi hai lần.
+- V4: 30 lần đăng nhập sai cùng lúc, database ghi đúng 5 lần so mật khẩu.
+
+Chưa thử với máy chủ SMTP thật.
+
 ## Phạm vi và kết luận
 
 **Đã soát** ở commit `d226b5e`, nhánh `claude/keyhaus-build`:
