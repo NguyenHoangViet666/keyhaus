@@ -155,7 +155,7 @@ function ToastCard({
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="pointer-events-auto relative flex animate-rise-in items-start gap-3 overflow-hidden rounded-xs border border-ink bg-ink py-3 pr-2 pl-4 text-paper shadow-overlay"
+      className="pointer-events-auto relative flex animate-rise-in items-start gap-3 overflow-hidden rounded-xs border border-ink bg-ink py-3 pr-2 pl-4 text-paper"
     >
       <span
         aria-hidden

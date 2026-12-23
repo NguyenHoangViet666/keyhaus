@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { cn } from "@/lib/cn";
@@ -8,6 +11,19 @@ import {
   parsePageParam,
 } from "@/lib/ui/pagination";
 import { clampQuantity, parseQuantity } from "@/lib/ui/quantity";
+
+describe("shadows (PLAN 10.2)", () => {
+  it("are for dialogs and drawers only", () => {
+    const root = path.join(import.meta.dirname, "../../src");
+    const withShadow = readdirSync(root, { recursive: true, encoding: "utf8" })
+      .filter((file) => file.endsWith(".tsx"))
+      .filter((file) =>
+        /\bshadow-[a-z]/.test(readFileSync(path.join(root, file), "utf8")),
+      )
+      .map((file) => path.basename(file));
+    expect(withShadow.sort()).toEqual(["dialog.tsx", "drawer.tsx"]);
+  });
+});
 
 describe("paginationRange", () => {
   it("lists every page when they fit", () => {

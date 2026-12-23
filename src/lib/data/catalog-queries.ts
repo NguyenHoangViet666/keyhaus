@@ -491,6 +491,7 @@ export async function selectFlashSales(
           const own = imagesOf.get(row.productId) ?? [];
           const image =
             own.find((item) => item.id === row.imageId) ?? own[0] ?? null;
+          const other = own.find((item) => item !== image);
           return {
             id: row.id,
             productId: row.productId,
@@ -499,6 +500,7 @@ export async function selectFlashSales(
             name: row.name,
             variantName: row.variantName,
             image: image ? toImage(image) : null,
+            hoverImage: other ? toImage(other) : null,
             price: row.price,
             salePrice: row.salePrice,
             quota: row.quota,

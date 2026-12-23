@@ -409,3 +409,8 @@
   - Lần đang so quá 30 giây là của tiến trình đã chết, tính là lần sai. Lỗi của chính server (mất database) thì xoá dòng, không tính cho khách.
   - Quên mật khẩu: khoá dòng user rồi đếm, tạo token và ghi thư trong một transaction.
 - Hệ quả: chạy lần lượt thì mọi thứ như cũ, kể cả thông báo. Khoá có tên chỉ có tác dụng trong một máy chủ MySQL; chạy MySQL nhiều máy ghi thì phải đổi cách. Email có tài khoản vẫn trả lời chậm hơn vài mili giây ở trang quên mật khẩu vì phải ghi database; mức này đã có từ trước và nhỏ hơn dao động của mạng.
+
+## 2026-12-24: Sau soát cuối, lệch với mục 10.2 (N9)
+- Dải flash sale ở trang chủ giữ 2 cột trên tablet, không theo "3 cột tablet" của PLAN: dải chỉ có 4 sản phẩm, chia 3 cột thì hàng hai còn một ô và một khoảng trống. Trang `/flash-sale` vẫn 3 cột trên tablet.
+- Ảnh của ô sản phẩm dùng chung `CardPhoto`, nên thẻ flash sale cũng đổi sang ảnh thứ hai khi hover. Dòng flash sale hiện ảnh của đúng biến thể đang sale, ảnh thứ hai là ảnh đầu tiên khác ảnh đó.
+- Toast không còn bóng. `tests/unit/ui-helpers.test.ts` kiểm chỉ dialog và drawer dùng `shadow-*`.

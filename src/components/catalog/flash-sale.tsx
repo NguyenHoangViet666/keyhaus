@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 
 import { productHref } from "@/components/shop/nav-data";
@@ -11,6 +10,7 @@ import type { FlashSaleDTO, FlashSaleItemDTO } from "@/lib/data/catalog-types";
 import { formatDateTimeVN } from "@/lib/domain/datetime";
 import { flashUnitsLeft, type SalePhase } from "@/lib/domain/pricing";
 
+import { CardPhoto } from "./card-photo";
 import { Countdown } from "./countdown";
 import { SectionHeading } from "./section-heading";
 import { useSalePhase } from "./use-sale-phase";
@@ -43,22 +43,11 @@ function FlashSaleItem({
   const soldOut = flashUnitsLeft(item) === 0;
   return (
     <article className="group relative flex h-full flex-col after:pointer-events-none after:absolute after:-inset-px after:border after:border-transparent after:transition-colors after:duration-150 hover:after:border-ink">
-      <div className="relative aspect-[4/3] border-b border-rule bg-photo">
-        {item.image ? (
-          <Image
-            src={item.image.url}
-            alt=""
-            fill
-            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-            className="object-contain"
-          />
-        ) : null}
-        {item.inStock ? null : (
-          <Badge tone="solid" className="absolute top-2 left-2">
-            Hết hàng
-          </Badge>
-        )}
-      </div>
+      <CardPhoto
+        image={item.image}
+        hoverImage={item.hoverImage}
+        inStock={item.inStock}
+      />
       <div className="flex flex-1 flex-col gap-1.5 p-3 sm:p-4">
         <h3 className="text-sm leading-5 font-semibold tracking-normal sm:text-base sm:leading-6">
           <Link
@@ -169,7 +158,7 @@ export function FlashSaleSection({
   );
 }
 
-/** One row on a wide screen, two on a phone. */
+/** One row on a wide screen; two rows of two below, where 3 columns leave a hole. */
 const HOME_ITEMS = 4;
 
 /** Home page strip: the running sale, or the next one (PLAN 8.1). */

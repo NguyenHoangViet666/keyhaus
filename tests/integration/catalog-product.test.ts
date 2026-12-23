@@ -1,5 +1,8 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { FlashSaleStrip } from "@/components/catalog/flash-sale";
 import {
   selectBrands,
   selectCategoryTree,
@@ -120,6 +123,37 @@ describe("flash sales", () => {
     expect(
       (await selectFlashSales(later)).sales.map((sale) => sale.id),
     ).not.toContain(running.id);
+  });
+
+  it("has a second photo to show on hover, like every product card", async () => {
+    const { sales, asOf } = await selectFlashSales(NOW);
+    const photos = async (productId: number) =>
+      (
+        await query<{ url: string }>(
+          "SELECT url FROM product_images WHERE product_id = ?",
+          [productId],
+        )
+      ).map((row) => row.url);
+    for (const item of sales.flatMap((sale) => sale.items)) {
+      const all = await photos(item.productId);
+      expect(all).toContain(item.image?.url);
+      if (all.length < 2) expect(item.hoverImage).toBeNull();
+      else {
+        expect(all).toContain(item.hoverImage?.url);
+        expect(item.hoverImage?.url).not.toBe(item.image?.url);
+      }
+    }
+    const [sale] = sales;
+    const withTwo = sale!.items.filter((item) => item.hoverImage);
+    expect(withTwo.length).toBeGreaterThan(0);
+    const html = renderToStaticMarkup(
+      createElement(FlashSaleStrip, {
+        sales: [{ ...sale!, items: withTwo.slice(0, 1) }],
+        asOf,
+      }),
+    );
+    expect(html.match(/<img /g)).toHaveLength(2);
+    expect(html).toContain("group-hover:opacity-100");
   });
 
   it("lists running and upcoming sales, soonest first", async () => {

@@ -174,6 +174,8 @@ export type FlashSaleItemDTO = {
   name: string;
   variantName: string;
   image: ImageDTO | null;
+  /** Another photo of the product, shown on hover. */
+  hoverImage: ImageDTO | null;
   price: number;
   salePrice: number;
   quota: number;
