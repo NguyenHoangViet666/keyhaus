@@ -9,6 +9,7 @@ import {
 } from "vitest";
 
 import { closeDb } from "@/lib/db/client";
+import { getOutboxEmail, listOutboxEmails } from "@/lib/data/dev-mailbox";
 import { ORDER_CODE_PATTERN } from "@/lib/domain/order-code";
 import { cancelOwnOrder } from "@/lib/orders/cancellation";
 import { placeOrder } from "@/lib/orders/placement";
@@ -262,6 +263,15 @@ describe("placing an order (PLAN 6.2, 6.7)", () => {
     expect(mail?.subject).toContain(placed.code);
     for (const text of [a.productName, "1.200.000₫", "-80.000₫", "1.100.000₫"])
       expect(mail?.text).toContain(text);
+    // /dev/mailbox shows it first. The page itself is a 404 in the production
+    // build the E2E tests visit, so this is where it is checked.
+    const [newest] = await listOutboxEmails(1);
+    expect(newest).toMatchObject({ to: email, subject: mail?.subject });
+    expect(await getOutboxEmail(newest?.id ?? 0)).toMatchObject({
+      html: expect.stringContaining(placed.code) as unknown,
+      text: mail?.text,
+      status: "dev",
+    });
     expect(await booksOutOfBalance([a.id, b.id], [userId])).toEqual([]);
   });
 
