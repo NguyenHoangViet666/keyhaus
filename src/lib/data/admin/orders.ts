@@ -37,6 +37,8 @@ import {
   type ReturnStatus,
 } from "@/lib/domain/enums";
 import { refundsDue } from "@/lib/domain/payments";
+import { publishAfterResponse } from "@/lib/orders/publish";
+import { settleDueOrders, type DueScope } from "@/lib/orders/settlement";
 import {
   choiceParam,
   dayParam,
@@ -48,6 +50,28 @@ import {
 import { containing, pageOf, type PageOf } from "./paging";
 
 /** Orders as the shop sees them (PLAN 8.4). */
+
+/** Orders one view of a list or the dashboard settles, a page full. */
+export const DUE_PER_VIEW = 20;
+
+/**
+ * Deadlines first, as on the customer's side: staff should not look at an
+ * order that ran out of time and wonder why it holds stock (PLAN 6.11).
+ * Pages and the export call this right after the role check. Housekeeping
+ * must not take the page down, so an error is only logged.
+ */
+export async function settleBeforeStaffRead(
+  scope: Pick<DueScope, "code"> | Pick<DueScope, "newest">,
+  now: Date,
+): Promise<void> {
+  try {
+    const { effects } = await settleDueOrders(now, scope);
+    publishAfterResponse(effects);
+  } catch (error) {
+    const reason = error instanceof Error ? error.name : "unknown error";
+    console.error(`[orders] could not look for overdue orders: ${reason}`);
+  }
+}
 
 const receivedPayments = sql`(
   SELECT COUNT(*) FROM ${payments}

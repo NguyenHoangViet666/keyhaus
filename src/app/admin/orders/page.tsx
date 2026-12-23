@@ -26,7 +26,12 @@ import {
 } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/dal";
 import { STAFF_ROLES } from "@/lib/auth/types";
-import { listOrders, readOrderFilters } from "@/lib/data/admin/orders";
+import {
+  DUE_PER_VIEW,
+  listOrders,
+  readOrderFilters,
+  settleBeforeStaffRead,
+} from "@/lib/data/admin/orders";
 import { formatDateTimeVN } from "@/lib/domain/datetime";
 import { formatVnd } from "@/lib/domain/money";
 import { ORDER_STATUS_LABELS } from "@/lib/domain/order-status";
@@ -51,6 +56,7 @@ async function Orders({ searchParams }: PageProps<"/admin/orders">) {
   const user = await requireRole(STAFF_ROLES, PATH);
   const params = await searchParams;
   const filters = readOrderFilters(params);
+  await settleBeforeStaffRead({ newest: DUE_PER_VIEW }, new Date());
   const page = await listOrders(filters, parsePageParam(params.page));
 
   return (

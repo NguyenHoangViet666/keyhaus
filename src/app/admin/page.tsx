@@ -27,6 +27,7 @@ import {
   MAIL_FAILED_DAYS,
   type MailHealthDTO,
 } from "@/lib/data/admin/mail-health";
+import { DUE_PER_VIEW, settleBeforeStaffRead } from "@/lib/data/admin/orders";
 import { formatDateTimeVN } from "@/lib/domain/datetime";
 import { formatVnd } from "@/lib/domain/money";
 import { REVENUE_DAYS } from "@/lib/domain/revenue";
@@ -46,6 +47,7 @@ export default function DashboardPage() {
 async function Dashboard() {
   const user = await requireRole(STAFF_ROLES, "/admin");
   const now = new Date();
+  await settleBeforeStaffRead({ newest: DUE_PER_VIEW }, now);
   const [{ revenue, waiting, topProducts, latestOrders }, mail] =
     await Promise.all([getDashboard(now), getMailHealth(now)]);
   const link =

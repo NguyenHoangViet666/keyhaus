@@ -1,6 +1,6 @@
 import { globSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { Suspense, isValidElement, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -13,6 +13,7 @@ import {
   resetBrowsers,
   switchBrowser,
 } from "./helpers/next-request";
+import { asyncParts } from "./helpers/pages";
 import { resetShop } from "./helpers/shop";
 import { query, scalar } from "./helpers/test-db";
 
@@ -232,17 +233,6 @@ describe("route handlers", () => {
 
 describe("pages", () => {
   const folder = "src/app/admin";
-
-  /** Async components of a page: the ones that read data. */
-  function asyncParts(node: ReactNode): Array<() => Promise<unknown>> {
-    if (Array.isArray(node)) return node.flatMap(asyncParts);
-    if (!isValidElement<{ children?: ReactNode }>(node)) return [];
-    const { type, props } = node;
-    if (typeof type === "function" && type.constructor.name === "AsyncFunction")
-      return [() => (type as (props: unknown) => Promise<unknown>)(props)];
-    if (type !== Suspense && typeof type === "function") return [];
-    return asyncParts(props.children);
-  }
 
   it("are all listed here", () => {
     const found = files(`${folder}/**/page.tsx`).map(

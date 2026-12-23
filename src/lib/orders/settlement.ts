@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, lte, or } from "drizzle-orm";
+import { and, asc, desc, eq, lte, or } from "drizzle-orm";
 
 import { orderEvents, orders, payments } from "@/lib/db/schema";
 import { db } from "@/lib/db/client";
@@ -375,23 +375,33 @@ export type DueResult = {
   effects: OrderEffects;
 };
 
+/** Which of the orders that are due; everything without it. */
+export type DueScope = {
+  userId?: number;
+  code?: string;
+  /** At most this many, newest first. For pages, which cannot take for ever. */
+  newest?: number;
+};
+
 /**
  * Cancels unpaid orders past their 15 minutes and closes orders delivered 7
- * days ago. There is no cron: pages call it for the customer whose orders
- * they are about to read, `npm run jobs` for everybody (PLAN 6.5, 6.11).
+ * days ago. Whoever is about to read orders calls it first: customer pages
+ * for their customer, admin pages for what they show, and `npm run jobs` for
+ * everybody (PLAN 6.5, 6.11).
  * Each order has its own transaction and is checked again once it is locked,
  * so a payment that arrives at the same moment wins or loses as a whole.
  */
 export async function settleDueOrders(
   now: Date,
-  { userId }: { userId?: number } = {},
+  { userId, code, newest }: DueScope = {},
 ): Promise<DueResult> {
-  const due = await db
+  const waiting = db
     .select({ id: orders.id, code: orders.code })
     .from(orders)
     .where(
       and(
         userId === undefined ? undefined : eq(orders.userId, userId),
+        code === undefined ? undefined : eq(orders.code, code),
         or(
           and(
             eq(orders.status, "pending_payment"),
@@ -407,7 +417,10 @@ export async function settleDueOrders(
         ),
       ),
     )
-    .orderBy(asc(orders.id));
+    .$dynamic();
+  const due = await (newest === undefined
+    ? waiting.orderBy(asc(orders.id))
+    : waiting.orderBy(desc(orders.id)).limit(newest));
 
   const result: DueResult = {
     cancelled: 0,

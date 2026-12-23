@@ -31,7 +31,11 @@ import {
 } from "@/lib/actions/admin/orders";
 import { requireRole } from "@/lib/auth/dal";
 import { STAFF_ROLES } from "@/lib/auth/types";
-import { getAdminOrder, type AdminOrderDTO } from "@/lib/data/admin/orders";
+import {
+  getAdminOrder,
+  settleBeforeStaffRead,
+  type AdminOrderDTO,
+} from "@/lib/data/admin/orders";
 import { addressLine } from "@/lib/domain/addresses";
 import { formatDateTimeVN } from "@/lib/domain/datetime";
 import { formatVnd } from "@/lib/domain/money";
@@ -58,7 +62,9 @@ export default function OrderPage(props: PageProps<"/admin/orders/[code]">) {
 
 async function Order({ params }: PageProps<"/admin/orders/[code]">) {
   const user = await requireRole(STAFF_ROLES, "/admin/orders");
-  const order = await getAdminOrder((await params).code);
+  const { code } = await params;
+  await settleBeforeStaffRead({ code }, new Date());
+  const order = await getAdminOrder(code);
   if (!order) {
     return (
       <MissingRecord

@@ -4,10 +4,15 @@ import { adminActor } from "@/lib/admin/action";
 import { audit } from "@/lib/audit";
 import { ADMIN_ONLY } from "@/lib/auth/types";
 import { exportOrders } from "@/lib/data/admin/order-export";
-import { readOrderFilters } from "@/lib/data/admin/orders";
+import {
+  readOrderFilters,
+  settleBeforeStaffRead,
+} from "@/lib/data/admin/orders";
 import { withTransaction } from "@/lib/db/tx";
 import { diffFields } from "@/lib/domain/audit";
 import { vnDayKey } from "@/lib/domain/datetime";
+
+const DUE_BEFORE_EXPORT = 100;
 
 /**
  * CSV of the orders the admin list shows with the same filters (PLAN Phase
@@ -39,6 +44,8 @@ export async function GET(request: NextRequest): Promise<Response> {
     ),
   );
 
+  // The same statuses as on the pages. A longer queue is for `npm run jobs`.
+  await settleBeforeStaffRead({ newest: DUE_BEFORE_EXPORT }, now);
   const lines = exportOrders(filters);
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({

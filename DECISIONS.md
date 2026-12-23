@@ -241,7 +241,7 @@
 
 ## 2026-12-23: Phase 6, email và job
 - Email đơn COD xếp hàng lúc đặt, đơn VNPay lúc tiền về. Thư ghi vào `outbox_emails` trong cùng transaction với đơn, gửi sau khi commit. Thư chưa gửi được thì `npm run jobs` gửi. Cách hai tiến trình tránh gửi trùng đã đổi, xem "Sau soát cuối, gửi thư".
-- Đơn quá hạn bị hủy theo ba đường: khách mở trang đơn hoặc trang kết quả của mình, bấm thanh toán lại, hoặc `npm run jobs`. Không có tiến trình nền trong app nên server thật cần cron chạy `npm run jobs` mỗi phút tới vài phút.
+- Đơn quá hạn bị hủy theo ba đường: khách mở trang đơn hoặc trang kết quả của mình, bấm thanh toán lại, hoặc `npm run jobs`. Đường thứ tư thêm sau soát cuối: nhân viên mở trang đơn. Không có tiến trình nền trong app nên server thật cần cron chạy `npm run jobs` mỗi phút tới vài phút.
 - `npm run jobs` chạy ngoài Next nên không gọi được `updateTag`; trang sản phẩm hiện tồn kho mới trễ tối đa 5 phút. Hủy trong lúc render trang thì làm mới tag qua `after()`.
 - `coupon_redemptions.discount_amount` của mã miễn phí ship ghi đúng phần phí ship đã được bớt.
 
@@ -393,3 +393,8 @@
   - Thư đặt lại mật khẩu có `expires_at`, quá 30 phút thì không gửi nữa. Thư này ghi trong cùng transaction với token và gửi trong `after()`, nên khách không chờ SMTP, và thời gian trả lời không còn lộ email nào có tài khoản theo tốc độ của máy chủ thư.
   - Trang tổng quan admin hiện một khung khi có thư hỏng trong 7 ngày hoặc thư chờ quá 1 tiếng, chỉ có người nhận và tiêu đề. `npm run jobs` in số thư đã gửi, còn chờ, hỏng hẳn.
 - Hệ quả: một thư có thể tới hai lần trong ca hiếm: máy chủ đã nhận thư nhưng tiến trình chết, mất mạng hoặc mất database trước khi ghi `sent`. Chọn gửi thừa thay vì mất thư. Không có cron thì thư lỗi tạm thời không được thử lại; khung ở trang tổng quan sẽ báo.
+
+## 2026-12-24: Sau soát cuối, đơn quá hạn khi nhân viên đọc (V1)
+- Bối cảnh: PLAN 6.11 nói đơn quá hạn tự hủy "khi có ai đọc đơn đó". Trước đây chỉ trang của khách làm việc này, nên shop chưa cài cron thì hàng, suất sale, lượt mã và điểm bị giữ mãi, còn nhân viên thấy đơn mà không hủy được.
+- Quyết định: trang chi tiết đơn xử lý đúng đơn đó. Danh sách đơn và trang tổng quan xử lý tối đa 20 đơn mới nhất đang quá hạn mỗi lượt xem, file CSV tối đa 100, để trang không chậm khi tồn nhiều đơn. Dùng lại `settleDueOrders` nên thứ tự khoá không đổi, tag cache làm mới trong `after()`. Lỗi khi dọn chỉ ghi log, trang vẫn hiện.
+- Hệ quả: tồn hơn 20 đơn thì cần vài lượt xem hoặc một lần `npm run jobs` mới hết. Cron vẫn nên có: không ai mở trang thì không ai hủy đơn.
