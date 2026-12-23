@@ -252,3 +252,23 @@
 ## 2026-12-23: Phase 6, slug giữ chỗ luôn đứng đầu `generateStaticParams`
 - Bối cảnh: thử trên bản production thấy sau mỗi `updateTag`, lượt xem kế tiếp của đúng một sản phẩm (slug đầu tiên) hiện giá và tồn kho từ lúc build. Next 16.5 nạp cache của shell chung `/p/[slug]` bằng dữ liệu của mục đầu tiên lúc build, và lượt xem đầu sau khi tag hết hạn dựng từ shell đó.
 - Quyết định: `slugParams` luôn trả `__none__` (trang 404, noindex, không có trong sitemap) trước các slug thật, áp dụng cho sản phẩm, danh mục và thương hiệu. Test đơn vị cũ của hàm này đổi theo hành vi mới.
+
+## 2026-12-23: Phase 7, đổi trả
+- Yêu cầu bị `rejected` trả lại số lượng: khách vẫn đang giữ hàng nên được gửi yêu cầu mới cho đúng số đó, miễn là còn trong 7 ngày. Mọi trạng thái khác (`requested`, `approved`, `received`, `refunded`) đều giữ số lượng.
+- Hạn 7 ngày tính tới từng mili giây: đúng `delivered_at + 7 ngày` là hết hạn, trùng lúc đơn tự hoàn tất. Đồng hồ quyết định chứ không chỉ trạng thái, nên đơn quá hạn mà chưa ai mở (vẫn ghi `delivered`) cũng bị từ chối.
+- Số lượng tính theo từng dòng đơn, không gộp theo biến thể. Một biến thể bị flash sale tách làm hai dòng thì mỗi dòng có giá và giới hạn riêng.
+- Gửi yêu cầu giữ khoá user rồi khoá đơn (`lockOwnOrder`) từ lúc đếm tới lúc ghi. Phase 8 đổi trạng thái yêu cầu cũng phải khoá đơn trước.
+- Mã yêu cầu `RTyyMMdd-XXXXX`, cùng cách sinh với mã đơn. Form nằm ở `/account/orders/[code]/return`.
+- `admin_note` chỉ hiện cho khách khi yêu cầu bị từ chối, số tiền hoàn chỉ hiện khi đã `refunded`. Form không ước tính số tiền hoàn vì admin là người nhập số đó.
+- Khách nhận email khi gửi yêu cầu. Email của các bước admin làm thuộc Phase 8.
+
+## 2026-12-23: Phase 7, đánh giá
+- 30 ngày sửa tính từ lúc đăng lần đầu (`created_at`), sửa không gia hạn thêm. Đúng 30 ngày là hết.
+- Đánh giá bị shop ẩn: tác giả vẫn thấy và sửa được, nhưng nó vẫn ẩn và vẫn chiếm chỗ đánh giá duy nhất. Nếu không thì sửa hoặc viết lại là cách lách việc bị ẩn.
+- Rating tính lại bằng `refreshRating()` (`src/lib/after-sales/reviews.ts`): khoá dòng sản phẩm rồi mới AVG/COUNT trên review `published`. Phase 8 ẩn/hiện review phải gọi hàm này trong `ORDER_TX`, rồi `updateTag(productTag(id))`. Khoá sản phẩm đứng sau khoá user.
+- Trang sản phẩm và danh sách đang chứa sản phẩm đó hiện rating mới ngay. Danh sách sắp theo đánh giá mà chưa chứa sản phẩm thì trễ tối đa 5 phút.
+
+## 2026-12-23: Phase 7, hỏi đáp và điểm
+- 5 câu/ngày tính trên mọi sản phẩm, theo ngày ở Việt Nam (đổi lúc 0 giờ, không phải 24 giờ trượt). Gửi lại đúng câu đang chờ trả lời thì không tạo câu mới và không tốn lượt.
+- Người hỏi thấy câu đang chờ của mình ngay dưới form; người khác chỉ thấy khi đã có trả lời.
+- Ghi chú của lần admin cộng/trừ điểm hiện cho khách trong lịch sử điểm. Phase 8 cần nói rõ điều này ở form chỉnh điểm.

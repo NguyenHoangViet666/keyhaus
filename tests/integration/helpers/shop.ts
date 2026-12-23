@@ -225,6 +225,14 @@ export async function orderRow(code: string) {
   return row;
 }
 
+/** Hands the order over to the customer at `at`, without the points. */
+export async function deliver(code: string, at: Date): Promise<void> {
+  await query(
+    "UPDATE orders SET status = 'delivered', delivered_at = ? WHERE code = ?",
+    [at, code],
+  );
+}
+
 /**
  * The two running balances agree with their history: every variant's stock is
  * the `stock_after` of its last movement, every wallet the sum of its ledger.

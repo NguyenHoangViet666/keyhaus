@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { AskForm } from "@/components/after-sales/ask-form";
+import { OwnReview } from "@/components/after-sales/own-review";
 import { Breadcrumbs } from "@/components/catalog/breadcrumbs";
 import { Markdown } from "@/components/catalog/markdown";
 import { ProductGrid } from "@/components/catalog/product-grid";
@@ -18,8 +20,11 @@ import {
   categoryHref,
   productHref,
 } from "@/components/shop/nav-data";
+import { buttonClasses } from "@/components/ui/button";
 import { Rating } from "@/components/ui/rating";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getCurrentUser } from "@/lib/auth/dal";
+import { getReviewBox, listWaitingQuestions } from "@/lib/data/after-sales";
 import {
   getProduct,
   getProductSlugs,
@@ -166,6 +171,10 @@ async function ProductContent({ params }: Pick<Props, "params">) {
         className="mt-14 scroll-mt-32 border-t border-ink pt-8 lg:mt-20"
       >
         <SectionHeading id="danh-gia-tieu-de" title="Đánh giá" />
+        {/* Nothing is reserved for it: most visitors have no box. */}
+        <Suspense fallback={null}>
+          <ReviewBox product={{ id: product.id, name: product.name }} />
+        </Suspense>
         <ProductReviews
           key={product.id}
           productId={product.id}
@@ -180,6 +189,11 @@ async function ProductContent({ params }: Pick<Props, "params">) {
       >
         <SectionHeading id="hoi-dap" title="Hỏi đáp" />
         <Questions questions={questions} />
+        <div className="mt-8 max-w-2xl">
+          <Suspense fallback={<Skeleton className="h-40" />}>
+            <AskBox productId={product.id} slug={product.slug} />
+          </Suspense>
+        </div>
       </section>
 
       {related.items.length > 0 ? (
@@ -295,7 +309,79 @@ function SpecTable({
   );
 }
 
-// TODO(phase-7): the form to ask a question, for signed-in customers.
+/** Only for customers who have received the product (PLAN 6.9). */
+async function ReviewBox({
+  product,
+}: {
+  product: { id: number; name: string };
+}) {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const box = await getReviewBox(user.id, product.id, new Date());
+  if (!box) return null;
+  return (
+    <div className="mb-8 border border-ink p-5">
+      <OwnReview
+        product={product}
+        review={box.review}
+        title="Đánh giá của bạn"
+        empty="Bạn đã nhận sản phẩm này và chưa đánh giá."
+      />
+    </div>
+  );
+}
+
+/** The form for signed-in customers, and their questions without an answer. */
+async function AskBox({
+  productId,
+  slug,
+}: {
+  productId: number;
+  slug: string;
+}) {
+  const user = await getCurrentUser();
+  if (!user) {
+    const next = encodeURIComponent(`${productHref(slug)}#hoi-dap`);
+    return (
+      <Link
+        href={`/login?next=${next}`}
+        className={buttonClasses({ variant: "secondary" })}
+      >
+        Đăng nhập để đặt câu hỏi
+      </Link>
+    );
+  }
+  const waiting = await listWaitingQuestions(user.id, productId);
+  return (
+    <div className="flex flex-col gap-8">
+      <AskForm productId={productId} />
+      {waiting.length > 0 ? (
+        <section aria-labelledby="cau-hoi-cho" className="flex flex-col gap-2">
+          <h3
+            id="cau-hoi-cho"
+            className="text-base leading-6 font-semibold tracking-normal"
+          >
+            Câu hỏi của bạn đang chờ trả lời
+          </h3>
+          <ul className="border-t border-rule">
+            {waiting.map((item) => (
+              <li
+                key={item.id}
+                className="border-b border-rule py-3 text-sm leading-6"
+              >
+                <p className="wrap-anywhere">{item.question}</p>
+                <p className="font-mono text-xs leading-5 text-ink-2 tabular">
+                  {formatDateVN(new Date(item.askedAt))}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
 function Questions({ questions }: { questions: QuestionDTO[] }) {
   if (questions.length === 0) {
     return (
@@ -312,7 +398,7 @@ function Questions({ questions }: { questions: QuestionDTO[] }) {
           className="grid gap-x-12 gap-y-3 border-b border-rule py-5 lg:grid-cols-2"
         >
           <div className="flex flex-col gap-1">
-            <h3 className="text-base leading-6 font-semibold tracking-normal">
+            <h3 className="text-base leading-6 font-semibold tracking-normal wrap-anywhere">
               {item.question}
             </h3>
             <p className="text-xs leading-5 text-ink-2">

@@ -3,16 +3,17 @@
 import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef } from "react";
 
 import { SubmitButton } from "@/components/ui/submit-button";
 import { logoutAction } from "@/lib/actions/auth";
 import { cn } from "@/lib/cn";
 
-// TODO(phase-7): the returns and points pages join this list (PLAN 8.2).
 const ACCOUNT_NAV = [
   { href: "/account", label: "Tổng quan" },
   { href: "/account/orders", label: "Đơn hàng" },
+  { href: "/account/returns", label: "Đổi trả" },
+  { href: "/account/points", label: "Điểm thưởng" },
   { href: "/account/addresses", label: "Địa chỉ" },
   { href: "/account/wishlist", label: "Yêu thích" },
   { href: "/account/profile", label: "Hồ sơ" },
@@ -50,8 +51,22 @@ function CurrentNavItems() {
 }
 
 function NavItems({ pathname }: { pathname: string | null }) {
+  const listRef = useRef<HTMLUListElement>(null);
+  // On a phone the list is wider than the screen: bring the current page into
+  // sight without moving the page itself, which `scrollIntoView` could do.
+  useEffect(() => {
+    const list = listRef.current;
+    const link = list?.querySelector<HTMLElement>("[aria-current='page']");
+    if (!list || !link) return;
+    list.scrollLeft =
+      link.offsetLeft - (list.clientWidth - link.offsetWidth) / 2;
+  }, [pathname]);
+
   return (
-    <ul className="flex gap-0 overflow-x-auto border-b border-rule lg:flex-col lg:border-t lg:border-b-0">
+    <ul
+      ref={listRef}
+      className="relative flex gap-0 overflow-x-auto border-b border-rule lg:flex-col lg:border-t lg:border-b-0"
+    >
       {ACCOUNT_NAV.map((item) => {
         // One order belongs to "Đơn hàng"; the overview only to itself.
         const current =

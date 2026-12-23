@@ -23,6 +23,7 @@ export type OrderSummaryDTO = {
 
 export type OrderItemDTO = {
   id: number;
+  productId: number;
   productName: string;
   variantName: string;
   sku: string;

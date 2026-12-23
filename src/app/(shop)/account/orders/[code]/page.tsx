@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
+import { OwnReview } from "@/components/after-sales/own-review";
+import { ReturnStatusBadge } from "@/components/after-sales/return-status-badge";
 import { Countdown } from "@/components/catalog/countdown";
 import { CancelOrderButton } from "@/components/orders/cancel-order-button";
 import { OrderAmounts } from "@/components/orders/order-amounts";
@@ -17,6 +19,12 @@ import { Alert } from "@/components/ui/alert";
 import { buttonClasses } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth/dal";
+import {
+  getOwnReviews,
+  getReturnOptions,
+  listReturns,
+} from "@/lib/data/after-sales";
+import type { ReturnDTO, ReturnOptionsDTO } from "@/lib/data/after-sales-types";
 import type { OrderDTO } from "@/lib/data/order-types";
 import { getOrder, settleBeforeReading } from "@/lib/data/orders";
 import { addressLine } from "@/lib/domain/addresses";
@@ -56,12 +64,26 @@ async function Order({ params }: Pick<Props, "params">) {
   if (!parsed.success) notFound();
   const code = parsed.data;
   const user = await requireUser(`/account/orders/${code}`);
-  await settleBeforeReading(user.id, new Date());
+  const now = new Date();
+  await settleBeforeReading(user.id, now);
   // An order of somebody else reads like one that does not exist.
   const order = await getOrder(user.id, code);
   if (!order) notFound();
 
   const waiting = order.status === "pending_payment";
+  const received = order.status === "delivered" || order.status === "completed";
+  const [options, returns, reviews] = received
+    ? await Promise.all([
+        getReturnOptions(user.id, code, now),
+        listReturns(user.id, { orderCode: code }),
+        getOwnReviews(
+          user.id,
+          order.items.map((item) => item.productId),
+          now,
+        ),
+      ])
+    : [null, null, null];
+  const canReturn = options !== null && isReturnable(options);
   return (
     <>
       <header className="flex flex-col gap-3 border-b border-ink pb-5">
@@ -130,7 +152,14 @@ async function Order({ params }: Pick<Props, "params">) {
         {canTransition(order.status, "cancelled", "customer") ? (
           <CancelOrderButton code={order.code} givesBack={givesBack(order)} />
         ) : null}
-        {/* TODO(phase-7): return request and a review per product (PLAN 8.2). */}
+        {canReturn ? (
+          <Link
+            href={`/account/orders/${order.code}/return`}
+            className={buttonClasses({ variant: "secondary" })}
+          >
+            Yêu cầu đổi trả
+          </Link>
+        ) : null}
       </div>
 
       <div className="grid items-start gap-10 xl:grid-cols-[minmax(0,1fr)_18rem]">
@@ -141,11 +170,44 @@ async function Order({ params }: Pick<Props, "params">) {
             order={order}
             className="w-full sm:max-w-sm sm:self-end"
           />
+          {reviews ? (
+            <section
+              aria-labelledby="order-reviews"
+              className="mt-4 flex flex-col"
+            >
+              <h2
+                id="order-reviews"
+                className="border-b border-ink pb-2 text-xl leading-7"
+              >
+                Đánh giá sản phẩm
+              </h2>
+              <ul>
+                {productsOf(order).map((product) => (
+                  <li key={product.id} className="border-b border-rule py-4">
+                    <OwnReview
+                      product={product}
+                      review={reviews.get(product.id) ?? null}
+                      title={product.name}
+                      empty="Chưa đánh giá"
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
         </div>
         <div className="flex flex-col gap-8">
           <Panel title="Tình trạng đơn">
             <OrderTimeline events={order.events} />
           </Panel>
+          {options && returns && (canReturn || returns.total > 0) ? (
+            <Panel title="Đổi trả">
+              <Returns
+                deadline={canReturn ? options.deadline : null}
+                returns={returns.items}
+              />
+            </Panel>
+          ) : null}
           <Panel title="Giao tới">
             <p className="font-medium">{order.ship.name}</p>
             <p className="font-mono tabular">{order.ship.phone}</p>
@@ -170,6 +232,59 @@ async function Order({ params }: Pick<Props, "params">) {
         </div>
       </div>
     </>
+  );
+}
+
+/** Still in time, and not every unit is in a request already. */
+const isReturnable = ({ refusal, lines }: ReturnOptionsDTO): boolean =>
+  refusal === null && lines.some((line) => line.remaining > 0);
+
+/** One entry per product: a review is about the product, not the variant. */
+function productsOf(order: OrderDTO): { id: number; name: string }[] {
+  const names = new Map(
+    order.items.map((item) => [item.productId, item.productName]),
+  );
+  return [...names].map(([id, name]) => ({ id, name }));
+}
+
+function Returns({
+  deadline,
+  returns,
+}: {
+  /** null: nothing more can be sent. */
+  deadline: number | null;
+  returns: ReturnDTO[];
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      {returns.length > 0 ? (
+        <ul className="flex flex-col gap-2">
+          {returns.map((request) => (
+            <li
+              key={request.code}
+              className="flex flex-wrap items-center gap-x-3 gap-y-1"
+            >
+              <Link
+                href="/account/returns"
+                className="font-mono tabular underline underline-offset-4"
+              >
+                {request.code}
+              </Link>
+              <ReturnStatusBadge status={request.status} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {deadline ? (
+        <p className="text-ink-2">
+          Gửi yêu cầu trước{" "}
+          <span className="font-mono tabular">
+            {formatDateTimeVN(new Date(deadline))}
+          </span>
+          .
+        </p>
+      ) : null}
+    </div>
   );
 }
 

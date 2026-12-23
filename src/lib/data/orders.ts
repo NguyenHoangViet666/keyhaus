@@ -198,6 +198,7 @@ export async function getOrder(
     placedAt: order.placedAt.getTime(),
     items: items.map(({ item, slug, listed }) => ({
       id: item.id,
+      productId: item.productId,
       productName: item.productName,
       variantName: item.variantName,
       sku: item.sku,

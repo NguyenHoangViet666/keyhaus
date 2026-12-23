@@ -12,20 +12,25 @@ import { formatDateVN } from "@/lib/domain/datetime";
 
 const STARS = [5, 4, 3, 2, 1] as const;
 
+type Props = {
+  productId: number;
+  ratingAvg: number;
+  initial: ReviewPageDTO;
+};
+
 /**
  * Published reviews with a star filter and pages (PLAN 8.1). The first page
  * comes with the HTML; the rest is fetched, so filtering does not reload the
  * product page or lose the chosen variant.
+ *
+ * When the server sends other reviews than before (the visitor has just
+ * written one) the list starts again from them.
  */
-export function ProductReviews({
-  productId,
-  ratingAvg,
-  initial,
-}: {
-  productId: number;
-  ratingAvg: number;
-  initial: ReviewPageDTO;
-}) {
+export function ProductReviews(props: Props) {
+  return <Reviews key={JSON.stringify(props.initial)} {...props} />;
+}
+
+function Reviews({ productId, ratingAvg, initial }: Props) {
   const [data, setData] = useState(initial);
   const [stars, setStars] = useState<number | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
@@ -189,10 +194,10 @@ function ReviewItem({ review }: { review: ReviewDTO }) {
           {formatDateVN(new Date(review.createdAt))}
         </span>
       </div>
-      <h3 className="text-base leading-6 font-semibold tracking-normal">
+      <h3 className="text-base leading-6 font-semibold tracking-normal wrap-anywhere">
         {review.title}
       </h3>
-      <p className="max-w-prose text-sm leading-6 whitespace-pre-line">
+      <p className="max-w-prose text-sm leading-6 wrap-anywhere whitespace-pre-line">
         {review.body}
       </p>
       {review.adminReply ? (

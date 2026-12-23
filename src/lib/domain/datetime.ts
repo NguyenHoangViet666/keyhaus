@@ -29,6 +29,16 @@ function parts(formatter: Intl.DateTimeFormat, date: Date) {
   return result;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Vietnam is 7 hours ahead of UTC all year, there is no summer time. */
+const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+/** Midnight in Vietnam that began the day of `date`. */
+export function startOfDayVN(date: Date): Date {
+  const local = date.getTime() + VN_OFFSET_MS;
+  return new Date(Math.floor(local / DAY_MS) * DAY_MS - VN_OFFSET_MS);
+}
+
 /** 2026-12-19T07:05:00Z -> "14:05 19/12/2026" (Vietnam time). */
 export function formatDateTimeVN(date: Date): string {
   const p = parts(dateTimeFormatter, date);

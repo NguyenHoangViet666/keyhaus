@@ -76,6 +76,28 @@ export const existingPasswordSchema = z
   .min(1, "Nhập mật khẩu")
   .max(200, "Mật khẩu không đúng");
 
+/** Whole number sent by a form field. */
+export const formNumber = z
+  .string()
+  .regex(/^\d{1,15}$/)
+  .transform(Number);
+
+/** One line of text: spaces collapsed, no line breaks. */
+export const lineSchema = (empty: string, max: number, tooLong: string) =>
+  z
+    .string({ error: empty })
+    .transform((value) => value.trim().replace(/\s+/g, " "))
+    .pipe(z.string().min(1, empty).max(max, tooLong));
+
+/** Optional text of several lines; blank means null. */
+export const optionalNoteSchema = (max: number, tooLong: string) =>
+  z
+    .string()
+    .optional()
+    .transform((value) => (value ?? "").replace(/\r\n/g, "\n").trim())
+    .pipe(z.string().max(max, tooLong))
+    .transform((value) => (value === "" ? null : value));
+
 /** zod issues -> `{ field: [messages] }` for `ActionResult.fieldErrors`. */
 export function fieldErrorsOf(error: z.ZodError): Record<string, string[]> {
   const fieldErrors: Record<string, string[]> = {};

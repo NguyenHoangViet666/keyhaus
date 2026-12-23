@@ -2,14 +2,7 @@ import { z } from "zod";
 
 import { isProvinceCode } from "@/lib/geo/provinces";
 
-import { fullNameSchema, vnPhoneSchema } from "./common";
-
-/** One line of text: spaces collapsed, no line breaks. */
-const lineSchema = (empty: string, max: number, tooLong: string) =>
-  z
-    .string({ error: empty })
-    .transform((value) => value.trim().replace(/\s+/g, " "))
-    .pipe(z.string().min(1, empty).max(max, tooLong));
+import { fullNameSchema, lineSchema, vnPhoneSchema } from "./common";
 
 /** Address form (PLAN 6.8): province, ward, street. No district level. */
 export const addressSchema = z.object({

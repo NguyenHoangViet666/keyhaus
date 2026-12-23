@@ -1,3 +1,4 @@
+import type { PointReason } from "./enums";
 import { formatVnd } from "./money";
 
 /** Reward points (PLAN 6.4). Pure functions; the ledger is written elsewhere. */
@@ -14,6 +15,20 @@ const countFormatter = new Intl.NumberFormat("vi-VN");
 /** 4500 -> "4.500 điểm" */
 export const formatPoints = (points: number): string =>
   `${countFormatter.format(points)} điểm`;
+
+/** Lines of the points history. */
+export const POINT_REASON_LABELS: Record<PointReason, string> = {
+  order_earned: "Tích điểm đơn đã giao",
+  order_redeemed: "Dùng điểm khi đặt hàng",
+  order_cancel_refund: "Hoàn điểm đơn hủy",
+  order_cancel_revoke: "Thu hồi điểm đơn hủy",
+  return_revoke: "Thu hồi điểm hàng trả",
+  admin_adjust: "KeyHaus điều chỉnh",
+};
+
+/** 120 -> "+120", -50 -> "-50" */
+export const formatPointsDelta = (delta: number): string =>
+  `${delta > 0 ? "+" : ""}${countFormatter.format(delta)}`;
 
 export const pointsToVnd = (points: number): number => points * POINT_VALUE_VND;
 

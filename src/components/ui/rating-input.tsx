@@ -5,6 +5,8 @@ import { useId, useState } from "react";
 
 import { cn } from "@/lib/cn";
 
+import { FieldError } from "./field";
+
 const LABELS = ["Rất tệ", "Tệ", "Tạm được", "Tốt", "Rất tốt"] as const;
 
 export type RatingInputProps = {
@@ -12,6 +14,8 @@ export type RatingInputProps = {
   defaultValue?: number;
   required?: boolean;
   legend?: string;
+  /** Error text (string or zod fieldErrors array). */
+  error?: string | ReadonlyArray<string> | null;
   className?: string;
 };
 
@@ -24,15 +28,21 @@ export function RatingInput({
   defaultValue = 0,
   required = false,
   legend = "Chấm điểm",
+  error,
   className,
 }: RatingInputProps) {
   const id = useId();
   const [value, setValue] = useState(defaultValue);
   const [hover, setHover] = useState(0);
   const shown = hover || value;
+  const errorText = typeof error === "string" ? error : error?.[0];
+  const errorId = errorText ? `${id}-error` : undefined;
 
   return (
-    <fieldset className={cn("flex flex-col gap-1.5", className)}>
+    <fieldset
+      aria-describedby={errorId}
+      className={cn("flex flex-col gap-1.5", className)}
+    >
       <legend className="mb-1 text-sm leading-5 font-medium">{legend}</legend>
       <div className="flex items-center gap-3">
         <div className="flex" onMouseLeave={() => setHover(0)}>
@@ -78,6 +88,7 @@ export function RatingInput({
           {shown ? LABELS[shown - 1] : "Chưa chọn"}
         </span>
       </div>
+      <FieldError id={errorId}>{errorText}</FieldError>
     </fieldset>
   );
 }

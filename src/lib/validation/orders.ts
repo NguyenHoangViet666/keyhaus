@@ -7,6 +7,7 @@ import {
   type CustomerCancelReason,
 } from "@/lib/domain/order-status";
 
+import { formNumber, optionalNoteSchema } from "./common";
 import { idSchema } from "./shop";
 
 /**
@@ -33,11 +34,6 @@ export const checkoutChoiceSchema = z.object({
   points: pointsSchema.optional(),
 });
 
-const formNumber = z
-  .string()
-  .regex(/^\d{1,15}$/)
-  .transform(Number);
-
 export const placeOrderSchema = z.object({
   idempotencyKey: z.uuid(),
   quote: z.string().regex(/^[0-9a-f]{64}$/),
@@ -46,12 +42,7 @@ export const placeOrderSchema = z.object({
   paymentMethod: z.enum(PAYMENT_METHODS, {
     error: "Chọn cách thanh toán",
   }),
-  note: z
-    .string()
-    .optional()
-    .transform((value) => (value ?? "").replace(/\r\n/g, "\n").trim())
-    .pipe(z.string().max(500, "Ghi chú tối đa 500 ký tự"))
-    .transform((value) => (value === "" ? null : value)),
+  note: optionalNoteSchema(500, "Ghi chú tối đa 500 ký tự"),
 });
 
 const CANCEL_REASONS = Object.keys(
