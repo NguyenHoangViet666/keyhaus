@@ -16,12 +16,8 @@ import {
   readSessionToken,
   setSessionCookie,
 } from "@/lib/auth/session-cookie";
-import {
-  clearCartCookie,
-  clearCouponCookie,
-  readCartToken,
-} from "@/lib/cart/cookies";
-import { mergeGuestCart } from "@/lib/cart/service";
+import { clearCouponCookie } from "@/lib/cart/cookies";
+import { adoptGuestCart } from "@/lib/cart/adopt";
 import { clearCheckoutChoice } from "@/lib/checkout/cookies";
 import {
   forgotPasswordSchema,
@@ -58,19 +54,19 @@ async function dropPreviousSession(): Promise<void> {
 }
 
 /**
- * Moves what the visitor put in the cart into their account (PLAN 6.10).
- * Signing in matters more than the cart: if this fails, the guest cart and its
- * cookie stay as they are and the next sign-in tries again.
+ * Moves what the visitor put in the cart into their account (PLAN 6.10), and
+ * says where to go next. Signing in matters more than the cart: if this fails,
+ * the guest cart and its cookie stay as they are and the next sign-in tries
+ * again. A cart that is too full for all of it is shown first.
  */
-async function adoptGuestCart(userId: number): Promise<void> {
-  const guestToken = await readCartToken();
-  if (!guestToken) return;
+async function bringCart(userId: number, next: unknown): Promise<string> {
+  let left = 0;
   try {
-    await mergeGuestCart(guestToken, userId, new Date());
-    await clearCartCookie();
+    left = await adoptGuestCart(userId);
   } catch (error) {
     console.error(`Merging a guest cart into user ${userId} failed`, error);
   }
+  return left > 0 ? "/cart" : safeNextPath(next);
 }
 
 export async function registerAction(
@@ -103,8 +99,7 @@ export async function registerAction(
 
   await dropPreviousSession();
   await setSessionCookie(result.token);
-  await adoptGuestCart(result.user.id);
-  redirect(safeNextPath(parsed.data.next));
+  redirect(await bringCart(result.user.id, parsed.data.next));
 }
 
 export async function loginAction(
@@ -140,8 +135,7 @@ export async function loginAction(
 
   await dropPreviousSession();
   await setSessionCookie(result.token);
-  await adoptGuestCart(result.user.id);
-  redirect(safeNextPath(parsed.data.next));
+  redirect(await bringCart(result.user.id, parsed.data.next));
 }
 
 export async function logoutAction(): Promise<void> {

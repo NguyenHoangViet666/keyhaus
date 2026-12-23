@@ -201,6 +201,7 @@
 - Gộp giỏ chạy trong một transaction, khoá giỏ khách trước rồi giỏ user, nên hai lần đăng nhập cùng lúc chỉ gộp một lần. Biến thể trùng: cộng rồi chặn ở `min(10, stock)`, riêng khi đã hết hàng thì giữ 1 chiếc để không tự xoá dòng. Dòng không trùng chuyển nguyên trạng kèm cảnh báo nếu có.
 - Gộp lỗi thì vẫn đăng nhập được: ghi log, giữ giỏ khách và cookie để lần đăng nhập sau gộp tiếp.
 - Thêm vượt mức thì từ chối cả lượt kèm lý do, không thêm một phần. Giảm số lượng luôn được phép. Tối đa 50 sản phẩm khác nhau trong giỏ.
+- Sau soát cuối (N8): gộp giỏ cũng dừng ở 50. Biến thể trùng vẫn cộng, chỗ còn lại dành cho món khách thêm sau cùng. Món không vừa nằm lại trong giỏ khách của trình duyệt đó (cookie giữ nguyên, tính lại 30 ngày), không bị xoá. Đăng nhập mà còn món nằm lại thì chuyển tới `/cart` thay cho trang đang định tới, ở đó có thông báo ghi tên từng món với nút "Thêm vào giỏ" (gộp lại lần nữa) và "Bỏ các sản phẩm này". Không cắt bớt âm thầm và cũng không cho giỏ vượt 50, vì trang checkout khoá từng dòng khi đặt hàng.
 
 ## 2026-12-22: Phase 5, dòng có vấn đề và mã giảm giá
 - Dòng ngừng bán, hết hàng hoặc vượt tồn vẫn nằm trong giỏ nhưng không tính vào tổng, ghi "Chưa tính vào đơn". Phase 6 phải chặn thanh toán khi `blockedLines > 0`.

@@ -4,11 +4,13 @@ import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
 
 import { hashToken } from "@/lib/auth/tokens";
 import { selectFlashOffers } from "@/lib/data/product-cards";
+import { db } from "@/lib/db/client";
 import { cartItems, carts, products, variants } from "@/lib/db/schema";
 import { withTransaction, type Tx } from "@/lib/db/tx";
 import {
   checkAdd,
   checkChange,
+  linesThatFit,
   MAX_CART_LINES,
   mergedQuantity,
   unitsToReorder,
@@ -316,8 +318,10 @@ export function acceptCartPrice(
 /**
  * Moves a guest cart into the cart of the user who just signed in (PLAN 6.10).
  * A variant in both carts gets the sum, capped at `min(10, stock)`; other
- * lines move unchanged. The guest cart is deleted in the same transaction, so
- * two sign-ins at once merge it only once. Returns the number of lines moved.
+ * lines move unchanged while there is room for them. What does not fit stays
+ * in the guest cart; without leftovers that cart is deleted. All of it in one
+ * transaction, so two sign-ins at once merge a line only once. Returns the
+ * number of lines moved.
  */
 export function mergeGuestCart(
   guestToken: string,
@@ -328,6 +332,7 @@ export function mergeGuestCart(
     const guestCartId = await lockCart(tx, { guestToken });
     if (guestCartId === null) return 0;
     const guestLines = await lockLines(tx, guestCartId);
+    let moved = 0;
 
     if (guestLines.length > 0) {
       const cartId = await openCart(tx, { userId }, now);
@@ -366,10 +371,13 @@ export function mergeGuestCart(
           })
           .where(lineOf(cartId, variantId));
       }
-      const moved = guestLines.filter((line) => !own.has(line.variantId));
-      if (moved.length > 0) {
+      const added = linesThatFit(
+        guestLines.filter((line) => !own.has(line.variantId)),
+        own.size,
+      );
+      if (added.length > 0) {
         await tx.insert(cartItems).values(
-          moved.map((line) => ({
+          added.map((line) => ({
             ...line,
             cartId,
             createdAt: now,
@@ -377,9 +385,30 @@ export function mergeGuestCart(
           })),
         );
       }
+      const done = [...shared, ...added].map((line) => line.variantId);
+      moved = done.length;
+      if (moved > 0 && moved < guestLines.length) {
+        await tx
+          .delete(cartItems)
+          .where(
+            and(
+              eq(cartItems.cartId, guestCartId),
+              inArray(cartItems.variantId, done),
+            ),
+          );
+      }
     }
 
-    await tx.delete(carts).where(eq(carts.id, guestCartId));
-    return guestLines.length;
+    if (moved === guestLines.length) {
+      await tx.delete(carts).where(eq(carts.id, guestCartId));
+    } else {
+      await touchCart(tx, guestCartId, now);
+    }
+    return moved;
   }, RETRY);
+}
+
+/** Throws a guest cart away, with everything in it. */
+export async function dropGuestCart(guestToken: string): Promise<void> {
+  await db.delete(carts).where(ownedBy({ guestToken }));
 }

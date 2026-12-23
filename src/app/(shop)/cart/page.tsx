@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { CartPageView } from "@/components/cart/cart-page-view";
+import { LeftOverNotice } from "@/components/cart/left-over-notice";
 import { AmountsSkeleton } from "@/components/orders/order-skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getCart } from "@/lib/data/cart";
+import { getCart, getLeftOver } from "@/lib/data/cart";
 
 export const metadata: Metadata = {
   title: "Giỏ hàng",
@@ -24,7 +25,13 @@ export default function CartPage() {
 
 /** Price, stock and status are read again on every visit (PLAN 6.10). */
 async function CartContent() {
-  return <CartPageView cart={await getCart()} />;
+  const [cart, leftOver] = await Promise.all([getCart(), getLeftOver()]);
+  return (
+    <>
+      {leftOver.length > 0 ? <LeftOverNotice lines={leftOver} /> : null}
+      <CartPageView cart={cart} />
+    </>
+  );
 }
 
 function CartSkeleton() {

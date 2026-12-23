@@ -11,15 +11,17 @@ import {
 import { loginAction, logoutAction, registerAction } from "@/lib/actions/auth";
 import {
   acceptCartPriceAction,
+  addLeftOverAction,
   addToCartAction,
   applyCouponAction,
+  dropLeftOverAction,
   removeCouponAction,
   removeFromCartAction,
   setCartQuantityAction,
 } from "@/lib/actions/cart";
 import { hashToken } from "@/lib/auth/tokens";
 import * as cartService from "@/lib/cart/service";
-import { getCart, readCart } from "@/lib/data/cart";
+import { getCart, getLeftOver, readCart } from "@/lib/data/cart";
 import { closeDb } from "@/lib/db/client";
 import { MAX_CART_LINES } from "@/lib/domain/cart";
 
@@ -628,6 +630,91 @@ describe("signing in merges the guest cart (PLAN 6.10)", () => {
     ]);
     expect(moved.sort()).toEqual([0, 2]);
     expect(await inUserCart()).toEqual({ [a]: 3, [b]: 1 });
+  });
+
+  describe("into a cart that is nearly full", () => {
+    /** The account holds `count` other products already. */
+    async function fillAccount(count: number) {
+      await query("INSERT INTO carts (user_id) VALUES (?)", [userId]);
+      await query(
+        `INSERT INTO cart_items (cart_id, variant_id, quantity)
+          SELECT (SELECT id FROM carts WHERE user_id = ?), id, 1 FROM variants
+            WHERE id NOT IN (?, ?, ?) ORDER BY id LIMIT ?`,
+        [userId, a, b, c, count],
+      );
+    }
+    const leftOver = async () =>
+      (await getLeftOver()).map((line) => [line.variantId, line.quantity]);
+
+    it("stops at 50 products and says what stayed behind", async () => {
+      await fillAccount(MAX_CART_LINES - 1);
+      await add(a, 2);
+      await add(b, 3);
+      await add(c, 1);
+      const token = guestToken();
+      const landed = await signIn();
+
+      const cart = await quantities();
+      expect(Object.keys(cart)).toHaveLength(MAX_CART_LINES);
+      // The last one put in goes first; nothing is dropped on the way.
+      expect(cart).toMatchObject({ [c]: 1 });
+      expect(await leftOver()).toEqual([
+        [b, 3],
+        [a, 2],
+      ]);
+      expect(guestToken()).toBe(token);
+      // To the page that tells them, wherever they were going.
+      expect(landed).toBe("/cart");
+
+      // Still full: nothing moves, nothing is lost.
+      expect(await addLeftOverAction()).toEqual({
+        ok: false,
+        error:
+          "Giỏ đã có 50 sản phẩm khác nhau, còn 2 sản phẩm chưa vào được giỏ.",
+      });
+      expect(await leftOver()).toHaveLength(2);
+
+      await removeFromCartAction({ variantId: c });
+      expect(await addLeftOverAction()).toMatchObject({ ok: false });
+      expect(await quantities()).toMatchObject({ [b]: 3 });
+      expect(await leftOver()).toEqual([[a, 2]]);
+
+      await removeFromCartAction({ variantId: b });
+      expect(await addLeftOverAction()).toMatchObject({ ok: true });
+      expect(await quantities()).toMatchObject({ [a]: 2 });
+      expect(await leftOver()).toEqual([]);
+      expect(guestToken()).toBeUndefined();
+      expect(await cartCount()).toBe(1);
+    });
+
+    it("still adds up what is in both carts", async () => {
+      await fillAccount(MAX_CART_LINES);
+      const [shared] = await query<{ id: number }>(
+        `SELECT v.id FROM cart_items i JOIN variants v ON v.id = i.variant_id
+          JOIN products p ON p.id = v.product_id
+          WHERE v.stock > 5 AND v.is_active AND p.status = 'active' LIMIT 1`,
+      );
+      const id = shared?.id ?? 0;
+      await add(a);
+      expect(await add(id, 2)).toMatchObject({ ok: true });
+      await signIn();
+      expect((await inUserCart())[id]).toBe(3);
+      expect(await leftOver()).toEqual([[a, 1]]);
+    });
+
+    it("lets the customer drop what stayed behind, and only that", async () => {
+      await fillAccount(MAX_CART_LINES);
+      await add(a);
+      // A guest has no leftovers: this would be the whole cart.
+      expect(await dropLeftOverAction()).toMatchObject({ ok: false });
+      expect(await getLeftOver()).toEqual([]);
+      expect(await quantities()).toEqual({ [a]: 1 });
+      await signIn();
+      expect(await dropLeftOverAction()).toMatchObject({ ok: true });
+      expect(await leftOver()).toEqual([]);
+      expect(guestToken()).toBeUndefined();
+      expect(Object.keys(await inUserCart())).toHaveLength(MAX_CART_LINES);
+    });
   });
 
   it("does not stand in the way of signing in when it fails", async () => {

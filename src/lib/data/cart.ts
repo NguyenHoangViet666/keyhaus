@@ -4,7 +4,11 @@ import { and, count, desc, eq, isNull } from "drizzle-orm";
 import { io } from "next/cache";
 import { cache } from "react";
 
-import { currentCartOwner, readCouponCode } from "@/lib/cart/cookies";
+import {
+  currentCartOwner,
+  readCartToken,
+  readCouponCode,
+} from "@/lib/cart/cookies";
 import { ownedBy, type CartOwner } from "@/lib/cart/service";
 import { db } from "@/lib/db/client";
 import {
@@ -243,6 +247,19 @@ export async function readCartTotals(
   };
   return { cart, totals };
 }
+
+/**
+ * What this customer put in before signing in and the cart had no room for
+ * (PLAN 5.4): it waits in the guest cart of this browser, newest first.
+ */
+export const getLeftOver = cache(async (): Promise<CartLineDTO[]> => {
+  const owner = await currentCartOwner();
+  const guestToken = await readCartToken();
+  if (!owner || !("userId" in owner) || !guestToken) return [];
+  await io();
+  const options = { couponCode: null, now: new Date() };
+  return (await readCart({ guestToken }, options)).lines;
+});
 
 /**
  * The cart of this request. Reads cookies, so Server Components render it

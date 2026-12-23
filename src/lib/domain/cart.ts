@@ -18,6 +18,18 @@ export function mergedQuantity(a: number, b: number, stock: number): number {
   return Math.max(1, Math.min(a + b, lineLimit(stock)));
 }
 
+/**
+ * The part of `lines` (oldest first) that still fits into a cart which holds
+ * `inCart` other products. What was put in last goes first.
+ */
+export const linesThatFit = <T>(
+  lines: ReadonlyArray<T>,
+  inCart: number,
+): T[] => {
+  const room = Math.max(0, MAX_CART_LINES - inCart);
+  return lines.slice(Math.max(0, lines.length - room));
+};
+
 export type QuantityCheck =
   { ok: true; quantity: number } | { ok: false; message: string };
 

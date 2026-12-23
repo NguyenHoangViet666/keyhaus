@@ -4,7 +4,9 @@ import { refresh } from "next/cache";
 
 import { getCurrentUser } from "@/lib/auth/dal";
 import { generateToken } from "@/lib/auth/tokens";
+import { adoptGuestCart } from "@/lib/cart/adopt";
 import {
+  clearCartCookie,
   clearCouponCookie,
   currentCartOwner,
   readCartToken,
@@ -14,12 +16,14 @@ import {
 import {
   acceptCartPrice,
   addToCart,
+  dropGuestCart,
   removeFromCart,
   setCartQuantity,
   type CartChange,
   type CartOwner,
 } from "@/lib/cart/service";
 import { readCart } from "@/lib/data/cart";
+import { MAX_CART_LINES } from "@/lib/domain/cart";
 import {
   cartQuantitySchema,
   cartVariantSchema,
@@ -110,6 +114,36 @@ export async function acceptCartPriceAction(input: {
   return changeCart((owner) =>
     acceptCartPrice(owner, parsed.data.variantId, new Date()),
   );
+}
+
+const SIGN_IN_AGAIN = "Phiên đăng nhập đã hết hạn. Đăng nhập lại để tiếp tục.";
+
+/**
+ * "Thêm vào giỏ" for what the merge on sign-in had no room for: merges the
+ * guest cart again, as far as it fits now.
+ */
+export async function addLeftOverAction(): Promise<ActionResult> {
+  const user = await getCurrentUser();
+  const left = user ? await adoptGuestCart(user.id) : null;
+  refresh();
+  if (left === null) return fail(SIGN_IN_AGAIN);
+  return left === 0
+    ? { ok: true, data: undefined }
+    : fail(
+        `Giỏ đã có ${MAX_CART_LINES} sản phẩm khác nhau, còn ${left} sản phẩm chưa vào được giỏ.`,
+      );
+}
+
+/** Drops them instead. Without a session that cart is the visitor's own. */
+export async function dropLeftOverAction(): Promise<ActionResult> {
+  const user = await getCurrentUser();
+  const guestToken = await readCartToken();
+  if (user && guestToken) {
+    await dropGuestCart(guestToken);
+    await clearCartCookie();
+  }
+  refresh();
+  return user ? { ok: true, data: undefined } : fail(SIGN_IN_AGAIN);
 }
 
 /**

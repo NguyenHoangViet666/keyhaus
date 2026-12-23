@@ -5,6 +5,8 @@ import {
   checkChange,
   lineProblem,
   lineProblemMessage,
+  linesThatFit,
+  MAX_CART_LINES,
   mergedQuantity,
   priceChangeMessage,
 } from "@/lib/domain/cart";
@@ -19,6 +21,20 @@ describe("mergedQuantity (PLAN 6.10)", () => {
     [3, 2, 0, 1],
   ])("%i + %i with %i in stock -> %i", (a, b, stock, merged) => {
     expect(mergedQuantity(a, b, stock)).toBe(merged);
+  });
+});
+
+describe("linesThatFit", () => {
+  it.each([
+    // other products in the cart -> what of a, b, c (c put in last) fits
+    [0, ["a", "b", "c"]],
+    [MAX_CART_LINES - 3, ["a", "b", "c"]],
+    [MAX_CART_LINES - 2, ["b", "c"]],
+    [MAX_CART_LINES, []],
+    // A cart from before there was a limit.
+    [MAX_CART_LINES + 5, []],
+  ])("with %i products in the cart: %j", (inCart, fits) => {
+    expect(linesThatFit(["a", "b", "c"], inCart)).toEqual(fits);
   });
 });
 
