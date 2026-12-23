@@ -107,7 +107,9 @@ function Summary({ cart }: { cart: CartView }) {
             </li>
           ) : null}
           {cart.pointsEarned > 0 ? (
-            <li>Tích {formatPoints(cart.pointsEarned)} khi đơn hoàn thành.</li>
+            <li>
+              Tích {formatPoints(cart.pointsEarned)} khi đơn giao thành công.
+            </li>
           ) : null}
         </ul>
       </div>
