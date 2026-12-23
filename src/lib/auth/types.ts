@@ -28,5 +28,10 @@ export const STAFF_ROLES = [
   "admin",
 ] as const satisfies ReadonlyArray<UserRole>;
 
+/** Products, promotions, people, log and exports (PLAN 7.5). */
+export const ADMIN_ONLY = [
+  "admin",
+] as const satisfies ReadonlyArray<UserRole>;
+
 /** Who is asking: stored on sessions, used by the login rate limit. */
 export type RequestMeta = { ip: string; userAgent: string | null };

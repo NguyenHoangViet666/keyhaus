@@ -103,6 +103,9 @@ export const products = mysqlTable(
     /** Incremented when an order reaches `delivered`. */
     soldCount: int("sold_count", { unsigned: true }).notNull().default(0),
     publishedAt: dateTime("published_at"),
+    /** Page title and description for search engines; null = name and summary. */
+    seoTitle: varchar("seo_title", { length: 120 }),
+    seoDescription: varchar("seo_description", { length: 300 }),
     ...timestamps(),
   },
   (t) => [

@@ -163,6 +163,12 @@ export const payments = mysqlTable(
       .default("pending"),
     /** Provider payload (trimmed: never store full card/bank details). */
     raw: json("raw").$type<Record<string, unknown>>(),
+    /**
+     * When the shop sent a received amount back outside of a return: the order
+     * was already cancelled, or paid twice. Marked by hand in the admin.
+     */
+    refundedAt: dateTime("refunded_at"),
+    refundedBy: fk("refunded_by").references(() => users.id),
     ...timestamps(),
   },
   (t) => [

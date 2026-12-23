@@ -1,4 +1,6 @@
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import path from "node:path";
 
 import { assertTestDatabase, databaseNameFromUrl } from "@/lib/db/safety";
 
@@ -20,3 +22,6 @@ if (!testUrl) {
 }
 assertTestDatabase(databaseNameFromUrl(testUrl));
 process.env.DATABASE_URL = testUrl;
+
+// Uploads made by tests never land in the folder of the app.
+process.env.UPLOAD_DIR = path.join(tmpdir(), "keyhaus-test-uploads");

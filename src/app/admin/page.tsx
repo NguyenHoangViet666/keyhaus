@@ -1,45 +1,265 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  AdminHeading,
+  AdminPage,
+  AdminPanel,
+} from "@/components/admin/admin-heading";
+import { AdminSkeleton } from "@/components/admin/admin-skeleton";
+import { RevenueChart } from "@/components/admin/revenue-chart";
+import { OrderStatusBadge } from "@/components/orders/order-status-badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/dal";
 import { STAFF_ROLES } from "@/lib/auth/types";
+import { getDashboard, type DashboardDTO } from "@/lib/data/admin/dashboard";
+import { formatDateTimeVN } from "@/lib/domain/datetime";
+import { formatVnd } from "@/lib/domain/money";
+import { REVENUE_DAYS } from "@/lib/domain/revenue";
 
 export const metadata: Metadata = {
-  title: "Bảng điều khiển",
+  title: "Tổng quan",
 };
 
-const ROLE_LABELS = {
-  staff: "Nhân viên",
-  admin: "Quản trị viên",
-  customer: "Khách hàng",
-} as const;
-
-/** TODO(phase-8): revenue, orders, top products, low stock (PLAN 8.4). */
-export default function AdminHomePage() {
+export default function DashboardPage() {
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-8 lg:px-6">
-      <p className="eyebrow text-ink-2">Bảng điều khiển</p>
-      <Suspense fallback={<Skeleton className="h-16 w-80" />}>
-        <Greeting />
-      </Suspense>
-      <p className="max-w-2xl text-sm leading-6 text-ink-2">
-        Các mục quản lý đơn hàng, sản phẩm, kho và khách hàng chưa có trong bản
-        này.
-      </p>
+    <Suspense fallback={<AdminSkeleton />}>
+      <Dashboard />
+    </Suspense>
+  );
+}
+
+async function Dashboard() {
+  const user = await requireRole(STAFF_ROLES, "/admin");
+  const now = new Date();
+  const { revenue, waiting, topProducts, latestOrders } =
+    await getDashboard(now);
+  const link =
+    "text-sm font-medium underline-offset-4 hover:underline focus-visible:underline";
+
+  return (
+    <AdminPage>
+      <AdminHeading
+        title="Tổng quan"
+        description={`Số liệu lúc ${formatDateTimeVN(now)}, tính theo ngày ở Việt Nam.`}
+      />
+
+      <section aria-labelledby="doanh-thu">
+        <h2 id="doanh-thu" className="sr-only">
+          Doanh thu
+        </h2>
+        <dl className="grid grid-cols-1 border-t border-l border-rule sm:grid-cols-3">
+          <RevenueStat label="Doanh thu hôm nay" amount={revenue.today} />
+          <RevenueStat label="7 ngày" amount={revenue.week} />
+          <RevenueStat label={`${REVENUE_DAYS} ngày`} amount={revenue.month} />
+        </dl>
+      </section>
+
+      <section aria-labelledby="can-xu-ly">
+        <h2 id="can-xu-ly" className="sr-only">
+          Việc cần xử lý
+        </h2>
+        <ul className="grid grid-cols-2 border-t border-l border-rule lg:grid-cols-4">
+          <WaitingStat
+            href="/admin/orders?status=pending"
+            label="Đơn chờ xác nhận"
+            value={waiting.orders}
+          />
+          <WaitingStat
+            href="/admin/returns?status=open"
+            label="Đổi trả chờ xử lý"
+            value={waiting.returns}
+          />
+          <WaitingStat
+            href="/admin/inventory?stock=low"
+            label="Biến thể sắp hết hàng"
+            value={waiting.lowStock}
+          />
+          <WaitingStat
+            href="/admin/orders?payment=refund_due"
+            label="Đơn cần hoàn tiền"
+            value={waiting.refunds}
+          />
+        </ul>
+      </section>
+
+      <AdminPanel title={`Doanh thu ${REVENUE_DAYS} ngày`}>
+        <div className="flex flex-col gap-4">
+          <RevenueChart days={revenue.days} />
+          <p className="max-w-3xl text-xs leading-5 text-ink-2">
+            Gồm đơn đã giao, đơn hoàn tất và đơn VNPay đã thanh toán, tính vào
+            ngày tiền về. Không gồm đơn đã hủy. Chưa trừ tiền hoàn của yêu cầu
+            đổi trả.
+          </p>
+          <RevenueTable days={revenue.days} />
+        </div>
+      </AdminPanel>
+
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
+        <AdminPanel title={`Bán chạy trong ${REVENUE_DAYS} ngày`}>
+          {topProducts.length === 0 ? (
+            <p className="text-sm text-ink-2">Chưa bán được sản phẩm nào.</p>
+          ) : (
+            <Table label="10 sản phẩm bán chạy nhất">
+              <TableHead>
+                <TableRow>
+                  <TableHeaderCell>Sản phẩm</TableHeaderCell>
+                  <TableHeaderCell numeric>Đã bán</TableHeaderCell>
+                  <TableHeaderCell numeric>Tiền hàng</TableHeaderCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {topProducts.map((product) => (
+                  <TableRow key={product.id}>
+                    <TableCell className="min-w-48">
+                      {/* Staff cannot open the product form (PLAN 7.5). */}
+                      <Link
+                        href={
+                          user.role === "admin"
+                            ? `/admin/products/${product.id}`
+                            : `/p/${product.slug}`
+                        }
+                        className={link}
+                      >
+                        {product.name}
+                      </Link>
+                    </TableCell>
+                    <TableCell numeric>{product.units}</TableCell>
+                    <TableCell numeric>{formatVnd(product.revenue)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </AdminPanel>
+
+        <AdminPanel
+          title="Đơn mới nhất"
+          aside={
+            <Link href="/admin/orders" className={link}>
+              Tất cả đơn
+            </Link>
+          }
+        >
+          {latestOrders.length === 0 ? (
+            <p className="text-sm text-ink-2">Chưa có đơn nào.</p>
+          ) : (
+            <Table label="Đơn mới nhất">
+              <TableHead>
+                <TableRow>
+                  <TableHeaderCell>Mã đơn</TableHeaderCell>
+                  <TableHeaderCell>Trạng thái</TableHeaderCell>
+                  <TableHeaderCell numeric>Tổng</TableHeaderCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {latestOrders.map((order) => (
+                  <TableRow key={order.code}>
+                    <TableCell>
+                      <Link
+                        href={`/admin/orders/${order.code}`}
+                        className={`font-mono whitespace-nowrap ${link}`}
+                      >
+                        {order.code}
+                      </Link>
+                      <p className="text-xs text-ink-2">
+                        {order.customer},{" "}
+                        {formatDateTimeVN(new Date(order.placedAt))}
+                      </p>
+                    </TableCell>
+                    <TableCell>
+                      <OrderStatusBadge status={order.status} />
+                    </TableCell>
+                    <TableCell numeric>{formatVnd(order.total)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </AdminPanel>
+      </div>
+    </AdminPage>
+  );
+}
+
+function RevenueStat({
+  label,
+  amount,
+}: {
+  label: string;
+  amount: { revenue: number; orders: number };
+}) {
+  return (
+    <div className="flex flex-col gap-1 border-r border-b border-rule p-4">
+      <dt className="text-sm text-ink-2">{label}</dt>
+      <dd className="font-mono text-2xl font-semibold tabular">
+        {formatVnd(amount.revenue)}
+      </dd>
+      <dd className="font-mono text-xs text-ink-2">{amount.orders} đơn</dd>
     </div>
   );
 }
 
-async function Greeting() {
-  // The layout already checked; pages check again (PLAN 7.4).
-  const user = await requireRole(STAFF_ROLES, "/admin");
+function WaitingStat({
+  href,
+  label,
+  value,
+}: {
+  href: string;
+  label: string;
+  value: number;
+}) {
   return (
-    <div className="flex flex-col gap-2">
-      <h1 className="text-3xl leading-tight">Chào {user.fullName}</h1>
-      <p className="font-mono text-sm text-ink-2">
-        {ROLE_LABELS[user.role]} · {user.email}
-      </p>
-    </div>
+    <li className="flex border-r border-b border-rule">
+      <Link
+        href={href}
+        className="flex flex-1 flex-col gap-1 p-4 hover:bg-paper-2 focus-visible:-outline-offset-2"
+      >
+        <span className="font-mono text-2xl font-semibold tabular">
+          {value}
+        </span>
+        <span className="text-sm text-ink-2">{label}</span>
+      </Link>
+    </li>
+  );
+}
+
+function RevenueTable({ days }: { days: DashboardDTO["revenue"]["days"] }) {
+  return (
+    <details>
+      <summary className="w-fit cursor-pointer text-sm font-medium underline-offset-4 hover:underline">
+        Xem số liệu từng ngày
+      </summary>
+      <div className="mt-3 max-w-xl">
+        <Table label="Doanh thu từng ngày">
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>Ngày</TableHeaderCell>
+              <TableHeaderCell numeric>Số đơn</TableHeaderCell>
+              <TableHeaderCell numeric>Doanh thu</TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {days.toReversed().map(({ day, orders, revenue }) => (
+              <TableRow key={day}>
+                <TableCell className="font-mono whitespace-nowrap">
+                  {day.split("-").toReversed().join("/")}
+                </TableCell>
+                <TableCell numeric>{orders}</TableCell>
+                <TableCell numeric>{formatVnd(revenue)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </details>
   );
 }

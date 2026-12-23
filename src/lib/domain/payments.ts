@@ -63,3 +63,23 @@ export function paymentStatusLabel(order: {
 /** `KH261219-7XQ4M-2`: every try at paying is its own transaction. */
 export const paymentTxnRef = (orderCode: string, attempt: number): string =>
   `${orderCode}-${attempt}`;
+
+/**
+ * Received payments the shop still has to send back (PLAN 6.11): all of them
+ * once the order is cancelled, otherwise everything after the first one. That
+ * first one is what the order was paid with.
+ */
+export function refundsDue<
+  P extends {
+    status: PaymentTxnStatus;
+    /** When the money came in, epoch milliseconds. */
+    settledAt: number;
+    refundedAt: number | null;
+  },
+>(order: { status: OrderStatus }, payments: ReadonlyArray<P>): P[] {
+  const received = payments
+    .filter((payment) => payment.status === "success")
+    .sort((a, b) => a.settledAt - b.settledAt);
+  const owed = order.status === "cancelled" ? received : received.slice(1);
+  return owed.filter((payment) => payment.refundedAt === null);
+}

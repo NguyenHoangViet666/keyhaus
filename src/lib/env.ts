@@ -94,6 +94,8 @@ export const envSchema = z
         .max(20, "must be at most 20")
         .default(2),
     ),
+    // Absolute, or relative to the folder the server is started in.
+    UPLOAD_DIR: blankable(z.string().trim().default("storage/uploads")),
   })
   .superRefine((env, ctx) => {
     const hasTmnCode = env.VNPAY_TMN_CODE !== undefined;

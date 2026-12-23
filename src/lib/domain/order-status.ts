@@ -1,4 +1,9 @@
-import type { OrderStatus, PaymentMethod, UserRole } from "./enums";
+import {
+  ORDER_STATUSES,
+  type OrderStatus,
+  type PaymentMethod,
+  type UserRole,
+} from "./enums";
 
 /**
  * Life of an order (PLAN 6.5). Pure functions: every status change in the app
@@ -123,3 +128,19 @@ export const CUSTOMER_CANCEL_REASONS = {
   other: "Lý do khác",
 } as const;
 export type CustomerCancelReason = keyof typeof CUSTOMER_CANCEL_REASONS;
+
+/** Changes somebody may make by hand now, in the order of the life cycle. */
+export const nextStatuses = (
+  from: OrderStatus,
+  actor: OrderActor,
+): OrderStatus[] =>
+  ORDER_STATUSES.filter((to) => canTransition(from, to, actor));
+
+/** Buttons of the admin order page. */
+export const ORDER_STEP_LABELS: Partial<Record<OrderStatus, string>> = {
+  confirmed: "Xác nhận đơn",
+  shipping: "Giao cho vận chuyển",
+  delivered: "Đánh dấu đã giao",
+  completed: "Chốt hoàn tất",
+  cancelled: "Hủy đơn",
+};

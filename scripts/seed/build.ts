@@ -1055,6 +1055,8 @@ export async function buildSeedData({ now, warehouseProvinceCode }: BuildSeedOpt
         amount: total,
         status: paymentStatus === "failed" ? "failed" : paidAt ? "success" : "pending",
         raw: { source: "seed", result: paymentStatus === "failed" ? "expired" : paidAt ? "success" : "waiting" },
+        refundedAt: paymentStatus === "refunded" ? cancelledAt : null,
+        refundedBy: paymentStatus === "refunded" ? staffId : null,
         createdAt: plan.placedAt,
         updatedAt: paidAt ?? cancelledAt ?? plan.placedAt,
       });

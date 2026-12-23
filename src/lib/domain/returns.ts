@@ -138,3 +138,46 @@ export const RETURN_STATUS_LABELS: Record<ReturnStatus, string> = {
   received: "Shop đã nhận hàng",
   refunded: "Đã hoàn tiền",
 };
+
+/**
+ * What the shop does with a request (PLAN 6.9). Refusing is possible until
+ * the goods are back; after that the shop owes the money.
+ */
+export const RETURN_TRANSITIONS: Record<
+  ReturnStatus,
+  ReadonlyArray<ReturnStatus>
+> = {
+  requested: ["approved", "rejected"],
+  approved: ["received", "rejected"],
+  received: ["refunded"],
+  rejected: [],
+  refunded: [],
+};
+
+export const canMoveReturn = (from: ReturnStatus, to: ReturnStatus): boolean =>
+  RETURN_TRANSITIONS[from].includes(to);
+
+/** Reasons for a refusal reach the customer, so they are never empty. */
+export const REJECTION_MAX = 500;
+
+/** Most the shop can still send back for an order: never more than it got. */
+export const refundLimit = (
+  order: { total: number },
+  refundedBefore: number,
+): number => Math.max(0, order.total - refundedBefore);
+
+/**
+ * What the customer paid for the returned goods: their share of the order
+ * after coupon and points, without shipping. A proposal for the refund form.
+ */
+export function returnedValue(
+  order: { subtotal: number; paidForGoods: number },
+  lines: ReadonlyArray<{ unitPrice: number; quantity: number }>,
+): number {
+  if (order.subtotal <= 0) return 0;
+  const goods = lines.reduce(
+    (sum, line) => sum + line.unitPrice * line.quantity,
+    0,
+  );
+  return Math.floor((goods * order.paidForGoods) / order.subtotal);
+}

@@ -29,6 +29,13 @@
       "when": 1798031843875,
       "tag": "0003_orders_idempotency_key",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1798036457574,
+      "tag": "0004_admin_refunds_seo",
+      "breakpoints": true
     }
   ]
 }

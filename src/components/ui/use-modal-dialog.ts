@@ -31,6 +31,8 @@ export function useModalDialog(open: boolean, onClose: () => void) {
     if (!dialog) return;
     // Esc fires `cancel`; keep React state in charge of closing.
     const handleCancel = (event: Event) => {
+      // A file picker that is closed again bubbles a `cancel` of its own.
+      if (event.target !== dialog) return;
       event.preventDefault();
       onCloseRef.current();
     };
