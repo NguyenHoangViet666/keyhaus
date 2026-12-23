@@ -5,10 +5,12 @@ import { Suspense } from "react";
 
 import { AccountHeading } from "@/components/account/account-heading";
 import { LogoutButton } from "@/components/account/logout-button";
+import { OrderList } from "@/components/orders/order-list";
 import { buttonClasses } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth/dal";
 import { STAFF_ROLES } from "@/lib/auth/types";
+import { listOrders, settleBeforeReading } from "@/lib/data/orders";
 import { formatDateVN } from "@/lib/domain/datetime";
 import { formatVnd } from "@/lib/domain/money";
 import { formatPoints, pointsToVnd } from "@/lib/domain/points";
@@ -16,6 +18,8 @@ import { formatPoints, pointsToVnd } from "@/lib/domain/points";
 export const metadata: Metadata = {
   title: "Tổng quan",
 };
+
+const RECENT_ORDERS = 3;
 
 export default function AccountPage() {
   return (
@@ -44,6 +48,8 @@ function OverviewSkeleton() {
 
 async function Overview() {
   const user = await requireUser("/account");
+  await settleBeforeReading(user.id, new Date());
+  const recent = await listOrders(user.id, { perPage: RECENT_ORDERS });
   const isStaff = (STAFF_ROLES as ReadonlyArray<string>).includes(user.role);
   const rows: Array<{ label: string; value: string; mono?: boolean }> = [
     { label: "Email", value: user.email, mono: true },
@@ -105,7 +111,26 @@ async function Overview() {
         ) : null}
       </div>
 
-      {/* TODO(phase-6): recent orders (PLAN 8.2). */}
+      <section aria-labelledby="recent-orders" className="flex flex-col gap-4">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 id="recent-orders" className="text-xl leading-7">
+            Đơn gần đây
+          </h2>
+          {recent.total > 0 ? (
+            <Link
+              href="/account/orders"
+              className="text-sm underline underline-offset-4"
+            >
+              Tất cả {recent.total} đơn
+            </Link>
+          ) : null}
+        </div>
+        {recent.total > 0 ? (
+          <OrderList orders={recent.orders} />
+        ) : (
+          <p className="text-sm leading-6 text-ink-2">Bạn chưa đặt đơn nào.</p>
+        )}
+      </section>
 
       <LogoutButton className="border-t border-rule pt-6 lg:hidden" />
     </div>

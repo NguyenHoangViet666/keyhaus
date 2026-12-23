@@ -26,12 +26,12 @@ export async function SiteHeader() {
     <>
       <section
         aria-label="Chính sách giao hàng"
-        className="border-b border-ink bg-ink px-4 py-2 text-center eyebrow text-paper"
+        className="border-b border-ink bg-ink px-4 py-2 text-center eyebrow text-paper print:hidden"
       >
         Miễn phí giao hàng cho đơn từ 1.000.000₫
         <span className="hidden sm:inline"> · Đổi trả trong 7 ngày</span>
       </section>
-      <header className="z-30 border-b border-ink bg-paper lg:sticky lg:top-0">
+      <header className="z-30 border-b border-ink bg-paper lg:sticky lg:top-0 print:hidden">
         <div className="mx-auto grid max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-3 px-4 py-3 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-8 lg:px-6">
           <div className="flex items-center gap-1">
             <MobileMenu categories={categories} />

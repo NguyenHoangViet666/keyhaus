@@ -8,7 +8,7 @@ import { useEffect, type RefObject } from "react";
  * reader users land on the problem (WCAG 3.3.1).
  */
 export function useFocusFirstError(
-  formRef: RefObject<HTMLFormElement | null>,
+  formRef: RefObject<HTMLElement | null>,
   state: unknown,
 ): void {
   useEffect(() => {

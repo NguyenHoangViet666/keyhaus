@@ -304,8 +304,7 @@ function BuyForm({
     startTransition(() => {
       setQuantity(1);
       if (formData.get("intent") === "buy-now") {
-        // TODO(phase-6): go straight to /checkout (PLAN 6.8).
-        router.push("/cart");
+        router.push("/checkout");
       } else {
         openMiniCart(`${units} × ${product.name}, ${chosen.name}`);
       }

@@ -17,7 +17,7 @@ const BUYING_FACTS = [
 export async function SiteFooter() {
   const categories = await getCategoryTree();
   return (
-    <footer className="mt-auto border-t border-ink bg-paper">
+    <footer className="mt-auto border-t border-ink bg-paper print:hidden">
       <div className="mx-auto grid max-w-7xl gap-x-8 gap-y-10 px-4 py-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.6fr] lg:px-6">
         <div className="flex flex-col gap-3">
           <Logo />

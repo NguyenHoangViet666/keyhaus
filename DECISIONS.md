@@ -215,3 +215,40 @@
 - Bối cảnh: người dùng nhắn "merge xong dừng đi bro" khi Phase 6 vừa bắt đầu.
 - Quyết định: fast-forward `main` lên bản Phase 5 đã xanh. Chỉ fast-forward, không force, không tạo PR, không push tag. Code dở của Phase 6 lưu thành commit `wip(orders)` trên `claude/keyhaus-build`, không đưa vào `main`.
 - Hệ quả: `main` có Phase 0–5. Nhánh làm việc đi trước `main` một commit wip.
+
+## 2026-12-23: Phase 6, chống đặt trùng và chống tổng tiền cũ
+- Bối cảnh: mục 5.5 không có cột nào cho idempotency key của mục 6.7.
+- Quyết định: thêm `orders.idempotency_key` với unique `(user_id, idempotency_key)` (migration `0003_orders_idempotency_key`). Key sinh mới mỗi lần đọc trang checkout. Gửi lại cùng form thì trả về đúng đơn đầu tiên và mở trang kết quả của nó.
+- Form đặt hàng không gửi số tiền nào. Nó gửi lại `quote`: SHA-256 của hàng, giá, mã, điểm, phí ship, tổng và địa chỉ mà khách đang thấy. Server tính lại hết trong transaction, khác một chút là từ chối, báo tổng mới và không tự đặt, kể cả khi giá giảm.
+- Địa chỉ và số điểm đã chọn nằm trong cookie phiên httpOnly `kh_checkout`, xoá khi đặt xong hoặc đăng xuất. Mỗi lần đổi là một Server Action rồi `refresh()`, nên tổng tiền, `quote` và key luôn đến cùng một lượt từ server.
+
+## 2026-12-23: Phase 6, thứ tự khoá
+- Đặt, hủy, thanh toán, job quá hạn chạy READ COMMITTED và khoá theo một thứ tự: user, giỏ, đơn, payments, biến thể (id tăng dần), suất flash sale (id tăng dần), coupon. Vẫn giữ các UPDATE có điều kiện của mục 6.7 và một lần thử lại khi deadlock.
+- Khoá dòng user trước nên hai thao tác của cùng một khách luôn nối tiếp nhau: điểm và mã dùng một lần không thể tiêu hai nơi.
+
+## 2026-12-23: Phase 6, tiền tới sai lúc
+- IPN báo thành công sau khi đơn đã hủy: ghi payment `success`, đơn vẫn hủy và không tự hồi sinh (kho có thể đã bán cho người khác), `payment_status = paid` hiện là "Đã thanh toán, chờ hoàn tiền", thêm dòng timeline và gửi email. Trả `00` cho VNPay. Phase 8 cần có chỗ cho admin hoàn khoản này.
+- Đơn đã trả tiền mà nhận thêm một giao dịch thành công nữa: ghi lại giao dịch, thêm dòng "cần hoàn lại" vào timeline và gửi email.
+- IPN thành công tới sau hạn 15 phút nhưng đơn chưa bị hủy thì đơn vẫn nhận tiền, vì kho còn đang giữ. IPN và job hủy đụng nhau: bên nào khoá được trước thì thắng trọn vẹn.
+- Giao dịch thất bại (gồm cả khách bấm hủy ở VNPay, mã 24) làm đơn hủy ngay theo mục 6.5. Riêng lần thanh toán cũ thất bại muộn thì không hủy đơn đã có lần thanh toán mới hơn.
+- "Thanh toán lại" với VNPay thật tạo `txn_ref` mới (đuôi `-2`, `-3`) nhưng giữ hạn 15 phút ban đầu; ở chế độ giả lập thì mở lại giao dịch đang chờ.
+- Đơn VNPay hủy khi chưa trả tiền có `payment_status = failed`.
+
+## 2026-12-23: Phase 6, VNPay và chế độ giả lập
+- Route IPN gọi `await connection()` ở dòng đầu. Thiếu dòng này, `next build` khi `.env` trống sẽ đóng băng câu trả lời 404; sau đó có thêm khoá VNPay lúc chạy thì IPN vẫn 404 và mất tiền của khách. Đã kiểm bằng build giả lập rồi `next start` với khoá giả.
+- Chế độ giả lập: IPN trả 404, server in cảnh báo lúc khởi động (`src/instrumentation.ts`). Có khoá VNPay thì trang giả lập là 404 và action của nó cũng từ chối.
+- Trang kết quả chỉ hiện trạng thái trong DB. Tham số VNPay gắn vào link quay về, nếu đúng chữ ký, chỉ đổi câu chữ thành "Đang chờ VNPay xác nhận" và trang tự đọc lại mỗi 4 giây trong 2 phút.
+
+## 2026-12-23: Phase 6, email và job
+- Email đơn COD xếp hàng lúc đặt, đơn VNPay lúc tiền về. Thư ghi vào `outbox_emails` trong cùng transaction với đơn, gửi sau khi commit. Thư chưa gửi được thì `npm run jobs` gửi, có `SKIP LOCKED` nên hai job chạy cùng lúc không gửi trùng.
+- Đơn quá hạn bị hủy theo ba đường: khách mở trang đơn hoặc trang kết quả của mình, bấm thanh toán lại, hoặc `npm run jobs`. Không có tiến trình nền trong app nên server thật cần cron chạy `npm run jobs` mỗi phút tới vài phút.
+- `npm run jobs` chạy ngoài Next nên không gọi được `updateTag`; trang sản phẩm hiện tồn kho mới trễ tối đa 5 phút. Hủy trong lúc render trang thì làm mới tag qua `after()`.
+- `coupon_redemptions.discount_amount` của mã miễn phí ship ghi đúng phần phí ship đã được bớt.
+
+## 2026-12-23: Phase 6, sổ địa chỉ
+- Tối đa 10 địa chỉ. Địa chỉ đầu tiên luôn là mặc định; xoá địa chỉ mặc định thì địa chỉ mới nhất lên thay. Ô xã/phường là ô nhập tự do, có gợi ý (`<datalist>`) khi bảng `wards` có dữ liệu.
+- Địa chỉ, đơn, hoá đơn, trang kết quả của người khác đều ra trang 404 như không tồn tại. HTTP status là 200 kèm `noindex` vì trang đã bắt đầu stream (giống Phase 3).
+
+## 2026-12-23: Phase 6, slug giữ chỗ luôn đứng đầu `generateStaticParams`
+- Bối cảnh: thử trên bản production thấy sau mỗi `updateTag`, lượt xem kế tiếp của đúng một sản phẩm (slug đầu tiên) hiện giá và tồn kho từ lúc build. Next 16.5 nạp cache của shell chung `/p/[slug]` bằng dữ liệu của mục đầu tiên lúc build, và lượt xem đầu sau khi tag hết hạn dựng từ shell đó.
+- Quyết định: `slugParams` luôn trả `__none__` (trang 404, noindex, không có trong sitemap) trước các slug thật, áp dụng cho sản phẩm, danh mục và thương hiệu. Test đơn vị cũ của hàm này đổi theo hành vi mới.

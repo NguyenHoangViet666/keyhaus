@@ -77,6 +77,27 @@
   }
 }
 
+/* Paper is white whatever the screen shows. Twice :root outranks the above. */
+@media print {
+  :root:root {
+    color-scheme: light;
+    --paper: #ffffff;
+    --paper-2: #ffffff;
+    --ink: #151515;
+    --ink-2: #55524a;
+    --rule: #cfc9ba;
+    --rule-strong: #857f72;
+    --signal-text: #b03a0c;
+    --ok-text: #276b43;
+    --warn-text: #87570f;
+    --danger-text: #a82e24;
+  }
+
+  @page {
+    margin: 16mm;
+  }
+}
+
 /* `dark:` follows the class set by next-themes. Prefer tokens over `dark:`. */
 @custom-variant dark (&:where(.dark, .dark *));
 

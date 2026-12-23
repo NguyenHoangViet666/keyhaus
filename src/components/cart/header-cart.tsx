@@ -1,7 +1,6 @@
 "use client";
 
 import { ShoppingBag } from "lucide-react";
-import { usePathname } from "next/navigation";
 import { Suspense, use, type MouseEvent } from "react";
 
 import { HeaderIconLink } from "@/components/shop/header-icon-link";
@@ -28,14 +27,14 @@ function WithCount() {
 
 function CartLink({ count }: { count?: number }) {
   const { openMiniCart } = useCart();
-  const pathname = usePathname();
 
   const onClick = (event: MouseEvent) => {
     // New tab, new window, or already on the full page: behave as a link.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       return;
     }
-    if (pathname === "/cart") return;
+    // Read on click: during prerendering the path is not known everywhere.
+    if (window.location.pathname === "/cart") return;
     event.preventDefault();
     openMiniCart();
   };

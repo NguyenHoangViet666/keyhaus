@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useRef, type ReactNode } from "react";
+import { useId, useRef } from "react";
 
 import { Alert } from "@/components/ui/alert";
+import { AmountRow, TotalRow } from "@/components/ui/amount-row";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/cn";
@@ -87,19 +88,16 @@ function Summary({ cart }: { cart: CartView }) {
         className={cn("flex flex-col gap-4", pending && "opacity-50")}
       >
         <dl className="flex flex-col gap-2 border-t border-rule pt-4 text-sm">
-          <Amount label="Tạm tính">{formatVnd(cart.subtotal)}</Amount>
+          <AmountRow label="Tạm tính">{formatVnd(cart.subtotal)}</AmountRow>
           {cart.couponDiscount > 0 ? (
-            <Amount label="Giảm giá">-{formatVnd(cart.couponDiscount)}</Amount>
+            <AmountRow label="Giảm giá">
+              -{formatVnd(cart.couponDiscount)}
+            </AmountRow>
           ) : null}
-          <Amount label="Phí giao hàng" plain>
+          <AmountRow label="Phí giao hàng" plain>
             {freeShipping ? "Miễn phí" : "Tính ở bước thanh toán"}
-          </Amount>
-          <div className="mt-2 flex items-baseline justify-between gap-4 border-t border-rule pt-4">
-            <dt className="font-semibold">Tổng</dt>
-            <dd className="font-mono text-xl font-semibold tabular">
-              {formatVnd(cart.total)}
-            </dd>
-          </div>
+          </AmountRow>
+          <TotalRow label="Tổng">{formatVnd(cart.total)}</TotalRow>
         </dl>
         <ul className="flex flex-col gap-1 text-sm leading-5 text-ink-2">
           {cart.toFreeShipping > 0 && cart.subtotal > 0 ? (
@@ -113,35 +111,23 @@ function Summary({ cart }: { cart: CartView }) {
           ) : null}
         </ul>
       </div>
-      {/* TODO(phase-6): link to /checkout, off while blockedLines > 0. */}
-      <div className="flex flex-col gap-2">
-        <Button size="lg" fullWidth disabled aria-describedby={noteId}>
+      {cart.blockedLines > 0 ? (
+        <div className="flex flex-col gap-2">
+          <Button size="lg" fullWidth disabled aria-describedby={noteId}>
+            Thanh toán
+          </Button>
+          <p id={noteId} className="text-sm leading-5 text-ink-2">
+            Sửa hoặc xoá {cart.blockedLines} sản phẩm cần xem lại để thanh toán.
+          </p>
+        </div>
+      ) : (
+        <Link
+          href="/checkout"
+          className={buttonClasses({ size: "lg", fullWidth: true })}
+        >
           Thanh toán
-        </Button>
-        <p id={noteId} className="text-sm leading-5 text-ink-2">
-          Trang thanh toán chưa mở. Giỏ hàng được giữ lại cho bạn.
-        </p>
-      </div>
+        </Link>
+      )}
     </section>
-  );
-}
-
-function Amount({
-  label,
-  plain = false,
-  children,
-}: {
-  label: string;
-  /** Words instead of a number. */
-  plain?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex items-baseline justify-between gap-4">
-      <dt className="text-ink-2">{label}</dt>
-      <dd className={cn("text-right", !plain && "font-mono tabular")}>
-        {children}
-      </dd>
-    </div>
   );
 }
