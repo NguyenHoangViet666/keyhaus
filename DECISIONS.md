@@ -419,3 +419,7 @@
 - Bối cảnh: bước soát cuối của PLAN chỉ báo cáo. Người dùng xem kết quả rồi nhắn "Sửa lỗi rồi merge".
 - Quyết định: sửa V1–V4 và N1–N9, chạy lại đủ bốn cổng, thử lại bốn lỗi vừa trên bản production, rồi fast-forward `main`. Chỉ fast-forward, không force, không tạo PR, không push tag.
 - Hệ quả: `main` có Phase 0–10, phần sửa lỗi và hai file báo cáo. Bản đã cài từ trước cần chạy `npm run db:migrate` (migration `0005`, `0006`).
+
+## 2026-12-26: Thêm vào giỏ không làm trang cuộn về đầu
+- Bối cảnh: lỗi có từ trước. Chọn biến thể (đổi `?v=` bằng `replaceState`) rồi thêm vào giỏ thì trang nhảy lên đầu: Next.js coi câu trả lời của action là chuyển sang một trang khác và cuộn lên.
+- Quyết định: `CartProvider` nhớ vị trí cuộn khi có câu trả lời và trả lại ngay trong lần cập nhật đó, trước khi trình duyệt vẽ. Có E2E kiểm.

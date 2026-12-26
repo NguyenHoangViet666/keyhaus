@@ -6,8 +6,10 @@ import {
   startTransition,
   useCallback,
   useContext,
+  useLayoutEffect,
   useMemo,
   useOptimistic,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -74,6 +76,26 @@ export function CartProvider({
     null,
   );
 
+  // Next.js scrolls to the top with the answer of an action when the query of
+  // the page was changed in between, as choosing a variant does (`?v=SKU`).
+  // Undone before the browser paints: changing the cart never moves the page.
+  // The new cart follows its answer at once. One that comes later, or on
+  // another page, has another reason (e.g. the answer was a refusal).
+  const answered = useRef<{ at: number; path: string; top: number } | null>(
+    null,
+  );
+  useLayoutEffect(() => {
+    const last = answered.current;
+    answered.current = null;
+    if (
+      last &&
+      last.path === window.location.pathname &&
+      performance.now() - last.at < 1000
+    ) {
+      window.scrollTo({ top: last.top, behavior: "instant" });
+    }
+  }, [cart]);
+
   const send = useCallback<CartContextValue["send"]>(
     async (units, action) => {
       addPending(units);
@@ -88,6 +110,11 @@ export function CartProvider({
         };
       }
       if (!result.ok) toast({ tone: "error", title: result.error });
+      answered.current = {
+        at: performance.now(),
+        path: window.location.pathname,
+        top: window.scrollY,
+      };
       return result.ok;
     },
     [addPending, toast],
