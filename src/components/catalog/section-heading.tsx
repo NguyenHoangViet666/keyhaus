@@ -28,10 +28,13 @@ export function SectionHeading({
       {href && linkLabel ? (
         <Link
           href={href}
-          className="inline-flex min-h-6 items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline"
+          className="group inline-flex min-h-6 items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline"
         >
           {linkLabel}
-          <ArrowRight aria-hidden className="size-4" />
+          <ArrowRight
+            aria-hidden
+            className="size-4 transition-transform duration-200 group-hover:translate-x-1"
+          />
         </Link>
       ) : null}
     </div>

@@ -1,3 +1,4 @@
+import { MovingList } from "@/components/motion/moving-list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import type { ProductCardDTO } from "@/lib/data/catalog-types";
@@ -41,12 +42,12 @@ export function ProductGrid({
   className?: string;
 }) {
   return (
-    <ul
+    <MovingList
       aria-label={label}
       className={cn(gridClass, columns[columnCount], className)}
     >
       {products.map((product, index) => (
-        <li key={product.id} className={cellClass}>
+        <li key={product.id} data-cell={product.id} className={cellClass}>
           <ProductCard
             product={product}
             asOf={asOf}
@@ -57,7 +58,7 @@ export function ProductGrid({
           />
         </li>
       ))}
-    </ul>
+    </MovingList>
   );
 }
 

@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
+import { RollingText } from "@/components/motion/rolling-text";
 import { cn } from "@/lib/cn";
 import { formatDateTimeVN } from "@/lib/domain/datetime";
 import { timeLeft } from "@/lib/ui/countdown";
@@ -45,7 +46,9 @@ export function Countdown({
       </span>
       <span aria-hidden className="font-mono font-semibold tabular">
         {left && left.days > 0 ? `${left.days} ngày ` : null}
-        {left ? left.clock : "--:--:--"}
+        <RollingText duration={260}>
+          {left ? left.clock : "--:--:--"}
+        </RollingText>
       </span>
     </span>
   );

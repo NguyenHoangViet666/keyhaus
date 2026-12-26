@@ -23,6 +23,12 @@ import { MiniCart } from "./mini-cart";
 /** Changes sent to the server whose answer has not arrived yet. */
 type Pending = { units: number };
 
+export type AddedToCart = {
+  variantId: number;
+  /** "1 × Ferrum Labs F75 Pro, Trắng" */
+  label: string;
+};
+
 type CartContextValue = {
   /** Read per request: `use(cart)` inside <Suspense>. */
   cart: Promise<CartView>;
@@ -42,8 +48,8 @@ type CartContextValue = {
     units: number,
     action: () => Promise<ActionResult>,
   ) => Promise<boolean>;
-  /** Opens the mini cart; `added` names what was just put in. */
-  openMiniCart: (added?: string) => void;
+  /** Opens the mini cart; `added` is what was just put in. */
+  openMiniCart: (added?: AddedToCart) => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -72,9 +78,9 @@ export function CartProvider({
     null,
     (current, units) => ({ units: (current?.units ?? 0) + units }),
   );
-  const [miniCart, setMiniCart] = useState<{ added: string | null } | null>(
-    null,
-  );
+  const [miniCart, setMiniCart] = useState<{
+    added: AddedToCart | null;
+  } | null>(null);
 
   // Next.js scrolls to the top with the answer of an action when the query of
   // the page was changed in between, as choosing a variant does (`?v=SKU`).

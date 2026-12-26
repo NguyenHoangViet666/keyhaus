@@ -1,5 +1,6 @@
 import { CartProvider } from "@/components/cart/cart-provider";
 import { CompareBar } from "@/components/catalog/compare-bar";
+import { PageSettle } from "@/components/motion/page-settle";
 import { SiteFooter } from "@/components/shop/site-footer";
 import { SiteHeader } from "@/components/shop/site-header";
 import { SkipLink } from "@/components/ui/skip-link";
@@ -21,6 +22,7 @@ export default function ShopLayout({ children }: LayoutProps<"/">) {
       >
         {children}
       </main>
+      <PageSettle />
       <SiteFooter />
       <CompareBar />
     </CartProvider>

@@ -7,19 +7,30 @@
  * puts them on `--paper-2`, in light and dark mode alike.
  */
 
+import {
+  BANNER_HEIGHT,
+  BANNER_KEYBOARD,
+  BANNER_PAPER,
+  BANNER_RULE,
+  BANNER_WIDTH,
+  capFace,
+  keyboardArt,
+  round as n,
+  shade,
+  SIGNAL,
+  type KeyboardColors,
+  type KeyboardLayout,
+} from "@/lib/ui/keyboard-art";
+
+export type { KeyboardColors, KeyboardLayout };
+
 export const PRODUCT_IMAGE_WIDTH = 1200;
 export const PRODUCT_IMAGE_HEIGHT = 900;
 
 const W = PRODUCT_IMAGE_WIDTH;
 const H = PRODUCT_IMAGE_HEIGHT;
 
-const SIGNAL = "#FF5A1F";
 const INK = "#151515";
-
-const n = (value: number) => {
-  const rounded = Math.round(value * 10) / 10;
-  return Object.is(rounded, -0) ? "0" : String(rounded);
-};
 
 const escapeXml = (text: string) =>
   text
@@ -41,19 +52,6 @@ function svgDocument(
     "</svg>",
     "",
   ].join("\n");
-}
-
-/** Darken (factor < 1) or lighten (factor > 1) a #RRGGBB colour. */
-export function shade(hex: string, factor: number): string {
-  const value = Number.parseInt(hex.slice(1), 16);
-  const channel = (shift: number) => {
-    const c = (value >> shift) & 0xff;
-    const next =
-      factor < 1 ? c * factor : c + (255 - c) * Math.min(factor - 1, 1);
-    return Math.max(0, Math.min(255, Math.round(next)));
-  };
-  const out = (channel(16) << 16) | (channel(8) << 8) | channel(0);
-  return `#${out.toString(16).padStart(6, "0").toUpperCase()}`;
 }
 
 /** Relative luminance below the midpoint. */
@@ -81,141 +79,6 @@ const polygon = (points: Array<[number, number]>, fill: string, extra = "") =>
 // ---------------------------------------------------------------------------
 // Keyboards
 
-export type KeyboardLayout = "60%" | "65%" | "75%" | "TKL" | "Full";
-
-export type KeyboardColors = {
-  /** Case colour. */
-  case: string;
-  /** Alpha keycaps. */
-  keycap: string;
-  /** Modifier keycaps. */
-  mod: string;
-};
-
-type KeyRole = "alpha" | "mod" | "accent" | "knob";
-type Key = { x: number; y: number; w: number; h: number; role: KeyRole };
-
-/**
- * Row tokens: `1.25` alpha key of that width, `m1.5` modifier, `a1` accent
- * (Esc), `t1` tall (2u high) modifier, `k1` rotary knob, `g0.5` gap.
- */
-function row(y: number, x0: number, tokens: Array<number | string>): Key[] {
-  const keys: Key[] = [];
-  let x = x0;
-  for (const token of tokens) {
-    if (typeof token === "number") {
-      keys.push({ x, y, w: token, h: 1, role: "alpha" });
-      x += token;
-      continue;
-    }
-    const kind = token[0];
-    const width = Number(token.slice(1));
-    if (kind === "g") {
-      x += width;
-      continue;
-    }
-    const role: KeyRole =
-      kind === "a" ? "accent" : kind === "k" ? "knob" : "mod";
-    keys.push({ x, y, w: width, h: kind === "t" ? 2 : 1, role });
-    x += width;
-  }
-  return keys;
-}
-
-const ones = (count: number, token: number | string = 1) =>
-  Array.from({ length: count }, () => token);
-
-const ROWS_60: Array<Array<number | string>> = [
-  ["a1", ...ones(12), "m2"],
-  ["m1.5", ...ones(12), "m1.5"],
-  ["m1.75", ...ones(11), "m2.25"],
-  ["m2.25", ...ones(10), "m2.75"],
-  ["m1.25", "m1.25", "m1.25", 6.25, "m1.25", "m1.25", "m1.25", "m1.25"],
-];
-
-const ROWS_65: Array<Array<number | string>> = [
-  ["a1", ...ones(12), "m2", "m1"],
-  ["m1.5", ...ones(12), "m1.5", "m1"],
-  ["m1.75", ...ones(11), "m2.25", "m1"],
-  ["m2.25", ...ones(10), "m1.75", 1, "m1"],
-  ["m1.25", "m1.25", "m1.25", 6.25, "m1", "m1", "m1", 1, 1, 1],
-];
-
-function keyboardKeys(layout: KeyboardLayout): {
-  keys: Key[];
-  width: number;
-  height: number;
-} {
-  switch (layout) {
-    case "60%":
-      return {
-        keys: ROWS_60.flatMap((tokens, i) => row(i, 0, tokens)),
-        width: 15,
-        height: 5,
-      };
-    case "65%":
-      return {
-        keys: ROWS_65.flatMap((tokens, i) => row(i, 0, tokens)),
-        width: 16,
-        height: 5,
-      };
-    case "75%": {
-      const fRow = row(0, 0, [
-        "a1",
-        "g0.5",
-        ...ones(12, "m1"),
-        "g0.5",
-        "m1",
-        "k1",
-      ]);
-      const rows65 = ROWS_65.map((tokens, i) =>
-        i === 0 ? ["m1", ...tokens.slice(1)] : tokens,
-      );
-      return {
-        keys: [
-          ...fRow,
-          ...rows65.flatMap((tokens, i) => row(i + 1.25, 0, tokens)),
-        ],
-        width: 16,
-        height: 6.25,
-      };
-    }
-    case "TKL":
-    case "Full": {
-      const fRow = row(0, 0, [
-        "a1",
-        "g1",
-        ...ones(4, "m1"),
-        "g0.5",
-        ...ones(4),
-        "g0.5",
-        ...ones(4, "m1"),
-        "g0.25",
-        ...ones(3, "m1"),
-      ]);
-      const main = ROWS_60.map((tokens, i) =>
-        row(i + 1.25, 0, i === 0 ? ["m1", ...tokens.slice(1)] : tokens),
-      ).flat();
-      const nav = [
-        row(1.25, 15.25, ["m1", "m1", "m1"]),
-        row(2.25, 15.25, ["m1", "m1", "m1"]),
-        row(4.25, 15.25, ["g1", 1]),
-        row(5.25, 15.25, [1, 1, 1]),
-      ].flat();
-      const keys = [...fRow, ...main, ...nav];
-      if (layout === "TKL") return { keys, width: 18.25, height: 6.25 };
-      const numpad = [
-        row(1.25, 18.5, ["m1", "m1", "m1", "m1"]),
-        row(2.25, 18.5, [1, 1, 1, "t1"]),
-        row(3.25, 18.5, [1, 1, 1]),
-        row(4.25, 18.5, [1, 1, 1, "t1"]),
-        row(5.25, 18.5, [2, 1]),
-      ].flat();
-      return { keys: [...keys, ...numpad], width: 22.5, height: 6.25 };
-    }
-  }
-}
-
 function keycap(
   x: number,
   y: number,
@@ -225,16 +88,10 @@ function keycap(
   legend?: { text: string; color: string; size: number },
 ): string {
   const side = shade(color, 0.78);
+  const face = capFace({ x, y, w, h });
   const parts = [
     rect(x, y, w, h, side, `rx="${n(Math.min(w, h) * 0.12)}"`),
-    rect(
-      x + w * 0.08,
-      y + h * 0.05,
-      w - w * 0.16,
-      h - h * 0.2,
-      color,
-      `rx="${n(Math.min(w, h) * 0.1)}"`,
-    ),
+    rect(face.x, face.y, face.w, face.h, color, `rx="${n(face.r)}"`),
   ];
   if (legend) {
     parts.push(
@@ -250,57 +107,22 @@ export function keyboardTopSvg(
   layout: KeyboardLayout,
   colors: KeyboardColors,
 ): string {
-  const { keys, width, height } = keyboardKeys(layout);
-  const pad = 0.45;
-  const unit = Math.min(
-    (W - 160) / (width + pad * 2),
-    (H - 300) / (height + pad * 2),
+  const art = keyboardArt(layout, colors, W, H);
+  const parts = art.case.map((part) =>
+    rect(part.x, part.y, part.w, part.h, part.fill, `rx="${n(part.r)}"`),
   );
-  const caseW = (width + pad * 2) * unit;
-  const caseH = (height + pad * 2) * unit;
-  const x0 = (W - caseW) / 2;
-  const y0 = (H - caseH) / 2;
-  const gap = unit * 0.05;
-
-  const parts: string[] = [
-    rect(
-      x0,
-      y0 + unit * 0.18,
-      caseW,
-      caseH,
-      shade(colors.case, 0.7),
-      `rx="${n(unit * 0.35)}"`,
-    ),
-    rect(x0, y0, caseW, caseH, colors.case, `rx="${n(unit * 0.35)}"`),
-    rect(
-      x0 + pad * unit * 0.55,
-      y0 + pad * unit * 0.55,
-      caseW - pad * unit * 1.1,
-      caseH - pad * unit * 1.1,
-      shade(colors.case, 0.82),
-      `rx="${n(unit * 0.2)}"`,
-    ),
-  ];
-  for (const key of keys) {
-    const kx = x0 + (key.x + pad) * unit + gap;
-    const ky = y0 + (key.y + pad) * unit + gap;
-    const kw = key.w * unit - gap * 2;
-    const kh = key.h * unit - gap * 2;
+  for (const key of art.keys) {
     if (key.role === "knob") {
-      const r = Math.min(kw, kh) * 0.46;
+      const x = n(key.x + key.w / 2);
+      const y = n(key.y + key.h / 2);
+      const r = Math.min(key.w, key.h) * 0.46;
       parts.push(
-        `<circle cx="${n(kx + kw / 2)}" cy="${n(ky + kh / 2)}" r="${n(r)}" fill="${shade(colors.case, 0.6)}"/>`,
-        `<circle cx="${n(kx + kw / 2)}" cy="${n(ky + kh / 2)}" r="${n(r * 0.82)}" fill="${shade(colors.case, 0.9)}"/>`,
+        `<circle cx="${x}" cy="${y}" r="${n(r)}" fill="${shade(colors.case, 0.6)}"/>`,
+        `<circle cx="${x}" cy="${y}" r="${n(r * 0.82)}" fill="${shade(colors.case, 0.9)}"/>`,
       );
       continue;
     }
-    const color =
-      key.role === "accent"
-        ? SIGNAL
-        : key.role === "mod"
-          ? colors.mod
-          : colors.keycap;
-    parts.push(keycap(kx, ky, kw, kh, color));
+    parts.push(keycap(key.x, key.y, key.w, key.h, key.color));
   }
   return svgDocument(W, H, title, parts.join("\n"));
 }
@@ -844,8 +666,8 @@ export function lubeKitSvg(title: string): string {
 // ---------------------------------------------------------------------------
 // Banners (wide, with a flat background: text is laid over them in HTML)
 
-export const HERO_BANNER_WIDTH = 1600;
-export const HERO_BANNER_HEIGHT = 640;
+export const HERO_BANNER_WIDTH = BANNER_WIDTH;
+export const HERO_BANNER_HEIGHT = BANNER_HEIGHT;
 export const STRIP_BANNER_WIDTH = 1600;
 export const STRIP_BANNER_HEIGHT = 200;
 
@@ -863,9 +685,20 @@ export function heroKeyboardBannerSvg(
   colors: KeyboardColors,
 ): string {
   const parts = [
-    rect(0, 0, HERO_BANNER_WIDTH, HERO_BANNER_HEIGHT, "#E9E5DA"),
-    rect(0, HERO_BANNER_HEIGHT - 16, HERO_BANNER_WIDTH, 16, SIGNAL),
-    embed(keyboardTopSvg(title, "75%", colors), 620, 20, 980),
+    rect(0, 0, HERO_BANNER_WIDTH, HERO_BANNER_HEIGHT, BANNER_PAPER),
+    rect(
+      0,
+      HERO_BANNER_HEIGHT - BANNER_RULE,
+      HERO_BANNER_WIDTH,
+      BANNER_RULE,
+      SIGNAL,
+    ),
+    embed(
+      keyboardTopSvg(title, BANNER_KEYBOARD.layout, colors),
+      BANNER_KEYBOARD.x,
+      BANNER_KEYBOARD.y,
+      BANNER_KEYBOARD.width,
+    ),
   ];
   return svgDocument(
     HERO_BANNER_WIDTH,

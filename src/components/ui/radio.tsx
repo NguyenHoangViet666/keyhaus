@@ -32,7 +32,7 @@ export function Radio({
         />
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-0 m-auto hidden size-2 rounded-full bg-ink peer-checked:block"
+          className="pointer-events-none absolute inset-0 m-auto hidden size-2 animate-mark-in rounded-full bg-ink peer-checked:block"
         />
       </span>
       <span className="flex flex-col">

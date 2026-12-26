@@ -119,6 +119,7 @@ function Layout({
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
       <ProductGallery
+        productId={product.id}
         images={product.images}
         index={imageIndex}
         onIndexChange={(index) => setPicked({ sku: variant.sku, index })}
@@ -306,7 +307,10 @@ function BuyForm({
       if (formData.get("intent") === "buy-now") {
         router.push("/checkout");
       } else {
-        openMiniCart(`${units} × ${product.name}, ${chosen.name}`);
+        openMiniCart({
+          variantId: chosen.id,
+          label: `${units} × ${product.name}, ${chosen.name}`,
+        });
       }
     });
   };
@@ -358,7 +362,12 @@ function VariantPrice({
   originalPrice: number | null;
 }) {
   return (
-    <PriceTag price={unitPrice} compareAtPrice={originalPrice} size="lg" />
+    <PriceTag
+      price={unitPrice}
+      compareAtPrice={originalPrice}
+      size="lg"
+      rolling
+    />
   );
 }
 
@@ -453,7 +462,7 @@ function OptionPicker({
             <label
               key={item.value}
               className={cn(
-                "relative inline-flex min-h-10 cursor-pointer items-center rounded-xs border px-3 text-sm transition-colors duration-150 pointer-coarse:min-h-11",
+                "relative inline-flex min-h-10 press cursor-pointer items-center rounded-xs border px-3 text-sm pointer-coarse:min-h-11",
                 "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink",
                 item.selected
                   ? "border-ink bg-ink text-paper"

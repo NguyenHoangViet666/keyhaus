@@ -2,8 +2,9 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
-import { useRef, useState, type PointerEvent } from "react";
+import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
 
+import { useLanding } from "@/components/motion/photo-flight";
 import { cn } from "@/lib/cn";
 import type { ImageDTO } from "@/lib/data/catalog-types";
 
@@ -21,11 +22,13 @@ const arrowClass =
  * choosing a variant changes it too.
  */
 export function ProductGallery({
+  productId,
   images,
   index,
   onIndexChange,
   productName,
 }: {
+  productId: number;
   images: ReadonlyArray<ImageDTO>;
   index: number;
   onIndexChange: (index: number) => void;
@@ -34,6 +37,20 @@ export function ProductGallery({
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const image = images[index] ?? images[0];
+  const frame = useRef<HTMLDivElement>(null);
+  useLanding(frame, productId);
+
+  // Which way the shown photo came from: 0 for the first one, which stays put.
+  const [shown, setShown] = useState({ index, from: 0 });
+  if (shown.index !== index) {
+    const last = images.length - 1;
+    const wrapped =
+      last > 1 &&
+      Math.min(shown.index, index) === 0 &&
+      Math.max(shown.index, index) === last;
+    const forward = index > shown.index !== wrapped;
+    setShown({ index, from: forward ? 1 : -1 });
+  }
 
   if (!image) {
     return (
@@ -73,6 +90,7 @@ export function ProductGallery({
     <section aria-label="Ảnh sản phẩm" className="flex flex-col gap-3">
       <div className="group relative border border-rule bg-photo">
         <div
+          ref={frame}
           className="relative aspect-[4/3] cursor-crosshair touch-pan-y overflow-hidden"
           onPointerDown={(event) => {
             if (event.pointerType !== "mouse") {
@@ -95,14 +113,17 @@ export function ProductGallery({
             loading="eager"
             fetchPriority="high"
             draggable={false}
-            className="object-contain select-none"
+            className={cn(
+              "object-contain select-none",
+              shown.from !== 0 && "animate-photo-in",
+            )}
             style={
               zoom
                 ? {
                     transform: `scale(${ZOOM})`,
                     transformOrigin: `${zoom.x}% ${zoom.y}%`,
                   }
-                : undefined
+                : ({ "--from": `${shown.from * 32}px` } as CSSProperties)
             }
           />
         </div>

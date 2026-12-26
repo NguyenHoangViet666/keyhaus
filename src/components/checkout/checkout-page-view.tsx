@@ -20,6 +20,7 @@ import {
 import { useCart } from "@/components/cart/cart-provider";
 import { CouponForm } from "@/components/cart/coupon-form";
 import { useFocusFirstError } from "@/components/forms/use-focus-first-error";
+import { RollingText } from "@/components/motion/rolling-text";
 import { Alert } from "@/components/ui/alert";
 import { AmountRow, TotalRow } from "@/components/ui/amount-row";
 import { Badge } from "@/components/ui/badge";
@@ -215,7 +216,9 @@ export function CheckoutPageView({
                   ? "Miễn phí"
                   : formatVnd(cart.shippingFee)}
             </AmountRow>
-            <TotalRow label="Tổng cộng">{formatVnd(cart.total)}</TotalRow>
+            <TotalRow label="Tổng cộng">
+              <RollingText>{formatVnd(cart.total)}</RollingText>
+            </TotalRow>
           </dl>
           {cart.pointsEarned > 0 ? (
             <p className="text-sm leading-5 text-ink-2">

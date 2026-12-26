@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useId, useRef } from "react";
 
+import { RollingText } from "@/components/motion/rolling-text";
 import { BEST_SELLERS } from "@/components/shop/nav-data";
 import { Alert } from "@/components/ui/alert";
 import { AmountRow, TotalRow } from "@/components/ui/amount-row";
@@ -88,7 +89,9 @@ function Summary({ cart }: { cart: CartView }) {
         className={cn("flex flex-col gap-4", pending && "opacity-50")}
       >
         <dl className="flex flex-col gap-2 border-t border-rule pt-4 text-sm">
-          <AmountRow label="Tạm tính">{formatVnd(cart.subtotal)}</AmountRow>
+          <AmountRow label="Tạm tính">
+            <RollingText>{formatVnd(cart.subtotal)}</RollingText>
+          </AmountRow>
           {cart.couponDiscount > 0 ? (
             <AmountRow label="Giảm giá">
               -{formatVnd(cart.couponDiscount)}
@@ -97,7 +100,9 @@ function Summary({ cart }: { cart: CartView }) {
           <AmountRow label="Phí giao hàng" plain>
             {freeShipping ? "Miễn phí" : "Tính ở bước thanh toán"}
           </AmountRow>
-          <TotalRow label="Tổng">{formatVnd(cart.total)}</TotalRow>
+          <TotalRow label="Tổng">
+            <RollingText>{formatVnd(cart.total)}</RollingText>
+          </TotalRow>
         </dl>
         <ul className="flex flex-col gap-1 text-sm leading-5 text-ink-2">
           {cart.toFreeShipping > 0 && cart.subtotal > 0 ? (

@@ -7,6 +7,7 @@ import { FlashSaleStrip } from "@/components/catalog/flash-sale";
 import { ProductGrid } from "@/components/catalog/product-grid";
 import { RecentlyViewed } from "@/components/catalog/recently-viewed";
 import { SectionHeading } from "@/components/catalog/section-heading";
+import { LiveKeyboard } from "@/components/motion/live-keyboard";
 import {
   brandHref,
   categoryHref,
@@ -22,6 +23,9 @@ export const metadata: Metadata = {
 };
 
 const section = "mx-auto w-full max-w-7xl px-4 lg:px-6";
+
+/** The banner of the seed. Another picture from the admin stays a picture. */
+const KEYBOARD_BANNER = "/seed/banner-hero-f75-pro.svg";
 
 export default async function HomePage() {
   const [home, flash] = await Promise.all([getHome(), getFlashSales()]);
@@ -96,7 +100,7 @@ function Hero({
                   <li key={child.slug}>
                     <Link
                       href={categoryHref(child.slug)}
-                      className="inline-flex h-10 items-center rounded-xs border border-ink px-3 font-mono text-sm transition-colors duration-150 hover:bg-ink hover:text-paper"
+                      className="inline-flex h-10 press items-center rounded-xs border border-ink px-3 font-mono text-sm hover:bg-ink hover:text-paper"
                     >
                       <span className="sr-only">{keyboards.name} </span>
                       {shortCategoryName(child.name, keyboards.name)}
@@ -150,7 +154,12 @@ function HeroBanner({
         className,
       )}
     >
-      <span className={cn("relative block bg-paper-2", imageClassName)}>
+      <span
+        className={cn(
+          "relative block overflow-hidden bg-paper-2",
+          imageClassName,
+        )}
+      >
         <Image
           src={banner.imageUrl}
           alt=""
@@ -160,6 +169,7 @@ function HeroBanner({
           fetchPriority={eager ? "high" : "auto"}
           className="object-cover object-right"
         />
+        {banner.imageUrl === KEYBOARD_BANNER ? <LiveKeyboard /> : null}
       </span>
       <span className="flex items-center justify-between gap-4 border-t border-rule px-4 py-4 transition-colors duration-150 group-hover:bg-paper-2 lg:px-6 xl:px-8">
         <span className="flex flex-col gap-0.5">
@@ -177,7 +187,10 @@ function HeroBanner({
             </span>
           ) : null}
         </span>
-        <ArrowRight aria-hidden className="size-5 shrink-0" />
+        <ArrowRight
+          aria-hidden
+          className="size-5 shrink-0 transition-transform duration-200 group-hover:translate-x-1.5"
+        />
       </span>
     </Link>
   );

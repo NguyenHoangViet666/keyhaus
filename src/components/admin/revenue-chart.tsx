@@ -10,6 +10,7 @@ import {
   YAxis,
 } from "recharts";
 
+import { useReducedMotion } from "@/components/motion/use-reduced-motion";
 import { formatVnd } from "@/lib/domain/money";
 import type { RevenueDay } from "@/lib/domain/revenue";
 
@@ -29,6 +30,7 @@ const millions = (amount: number) =>
  * are also in the table below the chart, which is what screen readers get.
  */
 export function RevenueChart({ days }: { days: RevenueDay[] }) {
+  const still = useReducedMotion();
   const total = days.reduce((sum, day) => sum + day.revenue, 0);
   const best = days.reduce((a, b) => (b.revenue > a.revenue ? b : a));
 
@@ -90,7 +92,9 @@ export function RevenueChart({ days }: { days: RevenueDay[] }) {
             activeBar={{ fill: "var(--signal)" }}
             radius={[2, 2, 0, 0]}
             maxBarSize={24}
-            isAnimationActive={false}
+            isAnimationActive={!still}
+            animationDuration={420}
+            animationEasing="ease-out"
           />
         </BarChart>
       </ResponsiveContainer>

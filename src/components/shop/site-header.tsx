@@ -72,7 +72,7 @@ export async function SiteHeader() {
               >
                 <Link
                   href={categoryHref(category.slug)}
-                  className="flex h-11 items-center px-4 text-sm font-medium text-ink transition-colors duration-150 hover:bg-paper-2 focus-visible:-outline-offset-2"
+                  className="underbar flex h-11 items-center px-4 text-sm font-medium text-ink transition-colors duration-150 hover:bg-paper-2 focus-visible:-outline-offset-2"
                 >
                   {category.name}
                 </Link>
@@ -81,11 +81,11 @@ export async function SiteHeader() {
             <li className="ml-auto border-x border-rule">
               <Link
                 href="/flash-sale"
-                className="flex h-11 items-center gap-2 px-4 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-paper-2 focus-visible:-outline-offset-2"
+                className="underbar flex h-11 items-center gap-2 px-4 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-paper-2 focus-visible:-outline-offset-2"
               >
                 <span
                   aria-hidden
-                  className="inline-block size-2 rounded-xs bg-signal"
+                  className="inline-block size-2 animate-led rounded-xs bg-signal"
                 />
                 Flash sale
               </Link>

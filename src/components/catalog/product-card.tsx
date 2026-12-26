@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { FlightLink } from "@/components/motion/photo-flight";
 import { productHref } from "@/components/shop/nav-data";
 import { Rating } from "@/components/ui/rating";
 import type { ProductCardDTO } from "@/lib/data/catalog-types";
@@ -43,12 +42,14 @@ export function ProductCard({
       <div className="flex flex-1 flex-col gap-1.5 p-3 sm:p-4">
         <p className="eyebrow text-ink-2">{product.brandName}</p>
         <Heading className="text-sm leading-5 font-semibold tracking-normal sm:text-base sm:leading-6">
-          <Link
+          <FlightLink
+            productId={product.id}
+            image={product.image}
             href={productHref(product.slug)}
             className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink"
           >
             <Highlight text={product.name} query={query} />
-          </Link>
+          </FlightLink>
         </Heading>
         {product.ratingCount > 0 ? (
           <Rating value={product.ratingAvg} count={product.ratingCount} />

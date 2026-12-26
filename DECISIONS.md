@@ -420,6 +420,16 @@
 - Quyết định: sửa V1–V4 và N1–N9, chạy lại đủ bốn cổng, thử lại bốn lỗi vừa trên bản production, rồi fast-forward `main`. Chỉ fast-forward, không force, không tạo PR, không push tag.
 - Hệ quả: `main` có Phase 0–10, phần sửa lỗi và hai file báo cáo. Bản đã cài từ trước cần chạy `npm run db:migrate` (migration `0005`, `0006`).
 
+## 2026-12-26: Nhiều chuyển động hơn, theo chất bàn phím
+- Bối cảnh: mục 10.2 của PLAN ghi "Chuyển động: tối thiểu, 150ms". Người dùng xem bản đã merge rồi nhắn muốn web có nhiều motion hơn.
+- Quyết định: thay dòng đó. Mọi thứ chuyển động như phím: xuống nhanh, dừng gọn, nảy lên một chút (`--ease-key`). Phần còn lại của 10.2 và 10.3 giữ nguyên, kể cả "không scale, không bay lên" khi hover card. Không fade-up từng section khi cuộn, không thêm thư viện.
+  - Bàn phím ở banner trang chủ là bản vẽ sống, nằm đè lên ảnh sau khi hydrate: phím lún theo bàn phím thật của khách, theo chuột và ngón tay. Hình học lấy từ `src/lib/ui/keyboard-art.ts`, dùng chung với seed, có test so với file ảnh. Admin thay ảnh khác cho banner thì chỉ còn ảnh.
+  - Ảnh của card bay sang trang chi tiết, trang mới vào chỗ, ô trong danh sách chạy tới vị trí mới khi lọc hoặc sắp xếp, số tiền và đồng hồ lật từng chữ số, dòng trong giỏ mở ra và khép lại, dialog, drawer và toast có đường ra, gạch chân tab trượt, diễn biến đơn vẽ dần từ dưới lên, phím Enter ở trang đặt hàng xong, đổi sáng/tối kéo xuống như tờ giấy.
+  - Bỏ `<ViewTransition>` của React cho chuyển trang và danh sách, dù Next có sẵn: React giữ lần cập nhật kế tiếp tới khi hiệu ứng xong, nên nội dung vào sau khung chờ bị chậm. Đo trên bản production, bấm menu từ 53 ms thành 475 ms. Thay bằng Web Animations: phần tử mới xuất hiện ngay ở chỗ cũ rồi chạy về chỗ mới, thời gian từ lúc bấm bằng với bản không có hiệu ứng. View transition của trình duyệt chỉ còn dùng cho đổi sáng/tối.
+  - Số đang lật vẫn là chữ thường trong trang, chữ số lật do CSS vẽ đè lên, nên trình đọc màn hình, copy và tìm trong trang luôn thấy đúng số.
+  - `prefers-reduced-motion: reduce` tắt hết: CSS ở cuối `globals.css`, JavaScript qua `motionAllowed()`. Có E2E kiểm.
+- Hệ quả: link của card tải sẵn cả trang chi tiết khi chuột hoặc focus tới (khoảng 13 KB mỗi trang). Xóa một dòng trong giỏ chờ tối thiểu 240 ms cho dòng khép lại rồi mới tính lại tổng.
+
 ## 2026-12-26: Thêm vào giỏ không làm trang cuộn về đầu
 - Bối cảnh: lỗi có từ trước. Chọn biến thể (đổi `?v=` bằng `replaceState`) rồi thêm vào giỏ thì trang nhảy lên đầu: Next.js coi câu trả lời của action là chuyển sang một trang khác và cuộn lên.
 - Quyết định: `CartProvider` nhớ vị trí cuộn khi có câu trả lời và trả lại ngay trong lần cập nhật đó, trước khi trình duyệt vẽ. Có E2E kiểm.

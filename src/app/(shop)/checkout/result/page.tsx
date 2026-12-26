@@ -9,6 +9,7 @@ import { AmountsSkeleton } from "@/components/orders/order-skeletons";
 import { PayButton } from "@/components/orders/pay-button";
 import { RefreshAt, RefreshWhileWaiting } from "@/components/orders/refresh";
 import { ReorderButton } from "@/components/orders/reorder-button";
+import { EnterKey } from "@/components/shop/enter-key";
 import { Alert } from "@/components/ui/alert";
 import { buttonClasses } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -174,6 +175,7 @@ function Outcome({
       <Heading
         title={paid ? "Đã thanh toán, đơn đang chờ xác nhận" : "Đã đặt hàng"}
         code={code}
+        mark={<EnterKey />}
       >
         <p>
           {paid
@@ -198,14 +200,18 @@ function Outcome({
 function Heading({
   title,
   code,
+  mark,
   children,
 }: {
   title: string;
   code: string;
+  /** Drawn above the title. */
+  mark?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <header className="flex flex-col gap-4">
+      {mark}
       <h1 className="text-3xl leading-tight sm:text-4xl">{title}</h1>
       <p className="font-mono text-2xl font-semibold tracking-tight tabular">
         <span className="sr-only">Mã đơn </span>

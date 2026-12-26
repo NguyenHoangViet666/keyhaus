@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Suspense, use, useRef } from "react";
 
+import { RollingText } from "@/components/motion/rolling-text";
 import { BEST_SELLERS } from "@/components/shop/nav-data";
 import { buttonClasses } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
@@ -11,9 +12,7 @@ import { cn } from "@/lib/cn";
 import { formatVnd } from "@/lib/domain/money";
 
 import { CartLine } from "./cart-line";
-import { useCart } from "./cart-provider";
-
-/** Best-selling keyboards: where an empty cart sends people (PLAN Phase 9). */
+import { useCart, type AddedToCart } from "./cart-provider";
 
 /** Drawer with the cart, opened from the header and after "Thêm vào giỏ". */
 export function MiniCart({
@@ -22,7 +21,7 @@ export function MiniCart({
   onClose,
 }: {
   open: boolean;
-  added: string | null;
+  added: AddedToCart | null;
   onClose: () => void;
 }) {
   return (
@@ -44,7 +43,7 @@ export function MiniCart({
             "border-b border-ok px-5 py-3 text-sm leading-6 text-ok-text",
         )}
       >
-        {added ? `Đã thêm ${added}` : null}
+        {added ? `Đã thêm ${added.label}` : null}
       </p>
       <Suspense
         fallback={
@@ -54,13 +53,19 @@ export function MiniCart({
           </div>
         }
       >
-        <MiniCartLines onClose={onClose} />
+        <MiniCartLines added={added} onClose={onClose} />
       </Suspense>
     </Drawer>
   );
 }
 
-function MiniCartLines({ onClose }: { onClose: () => void }) {
+function MiniCartLines({
+  added,
+  onClose,
+}: {
+  added: AddedToCart | null;
+  onClose: () => void;
+}) {
   const { cart } = useCart();
   const { lines } = use(cart);
   const ref = useRef<HTMLDivElement>(null);
@@ -89,6 +94,7 @@ function MiniCartLines({ onClose }: { onClose: () => void }) {
             <CartLine
               key={line.variantId}
               line={line}
+              arriving={line.variantId === added?.variantId}
               onFocusLost={() => ref.current?.focus({ preventScroll: true })}
             />
           ))}
@@ -121,7 +127,7 @@ function MiniCartFooter({ onClose }: { onClose: () => void }) {
             pending && "opacity-50",
           )}
         >
-          {formatVnd(subtotal)}
+          <RollingText>{formatVnd(subtotal)}</RollingText>
         </span>
       </p>
       <Link

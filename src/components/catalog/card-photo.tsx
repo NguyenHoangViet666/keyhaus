@@ -5,7 +5,8 @@ import { cn } from "@/lib/cn";
 import type { ImageDTO } from "@/lib/data/catalog-types";
 
 /** Grid tracks: 2, 3 then 4 columns (PLAN 10.2). */
-const CARD_SIZES = "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw";
+export const CARD_SIZES =
+  "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw";
 
 /**
  * Photo of a cell in a ruled grid. Hovering the card, which has to be the
@@ -24,7 +25,10 @@ export function CardPhoto({
   eager?: boolean;
 }) {
   return (
-    <div className="relative aspect-[4/3] overflow-hidden border-b border-rule bg-photo">
+    <div
+      data-flight-photo=""
+      className="relative aspect-[4/3] overflow-hidden border-b border-rule bg-photo"
+    >
       {image ? (
         <Image
           src={image.url}

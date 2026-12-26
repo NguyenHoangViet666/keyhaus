@@ -346,7 +346,7 @@ function PriceFilter() {
                 )
               }
               className={cn(
-                "min-h-8 rounded-xs border px-2.5 text-xs transition-colors duration-150 pointer-coarse:min-h-10",
+                "min-h-8 press rounded-xs border px-2.5 text-xs pointer-coarse:min-h-10",
                 active
                   ? "border-ink bg-ink text-paper"
                   : "border-rule-strong hover:border-ink",

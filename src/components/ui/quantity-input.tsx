@@ -58,7 +58,7 @@ export function QuantityInput({
   const box =
     size === "sm" ? "h-8 pointer-coarse:h-10" : "h-10 pointer-coarse:h-11";
   const button = cn(
-    "inline-flex w-9 shrink-0 items-center justify-center text-ink transition-colors duration-150 not-disabled:hover:bg-paper-2 focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:text-ink-2 disabled:opacity-50 pointer-coarse:w-11",
+    "inline-flex w-9 shrink-0 press items-center justify-center text-ink not-disabled:hover:bg-paper-2 focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:text-ink-2 disabled:opacity-50 pointer-coarse:w-11",
   );
 
   return (

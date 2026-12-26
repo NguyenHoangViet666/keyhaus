@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-
+import { FlightLink } from "@/components/motion/photo-flight";
 import { productHref } from "@/components/shop/nav-data";
 import { Badge } from "@/components/ui/badge";
 import { PriceTag } from "@/components/ui/price-tag";
@@ -50,12 +49,14 @@ function FlashSaleItem({
       />
       <div className="flex flex-1 flex-col gap-1.5 p-3 sm:p-4">
         <h3 className="text-sm leading-5 font-semibold tracking-normal sm:text-base sm:leading-6">
-          <Link
+          <FlightLink
+            productId={item.productId}
+            image={item.image}
             href={productHref(item.slug, item.sku)}
             className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink"
           >
             {item.name}
-          </Link>
+          </FlightLink>
         </h3>
         <p className="font-mono text-xs leading-5 text-ink-2">
           {item.variantName}

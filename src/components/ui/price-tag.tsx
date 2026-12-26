@@ -1,4 +1,5 @@
 import { discountPercent, formatVnd } from "@/lib/domain/money";
+import { RollingText } from "@/components/motion/rolling-text";
 import { cn } from "@/lib/cn";
 
 export type PriceTagProps = {
@@ -11,6 +12,8 @@ export type PriceTagProps = {
   /** Show the "-20%" badge next to a discounted price. */
   showPercent?: boolean;
   size?: "sm" | "md" | "lg";
+  /** Digits roll over when the price changes, e.g. with the variant. */
+  rolling?: boolean;
   className?: string;
 };
 
@@ -27,6 +30,7 @@ export function PriceTag({
   from = false,
   showPercent = true,
   size = "md",
+  rolling = false,
   className,
 }: PriceTagProps) {
   const percent = discountPercent(price, compareAtPrice);
@@ -48,7 +52,11 @@ export function PriceTag({
         )}
       >
         {onSale ? <span className="sr-only">Giá bán: </span> : null}
-        {formatVnd(price)}
+        {rolling ? (
+          <RollingText>{formatVnd(price)}</RollingText>
+        ) : (
+          formatVnd(price)
+        )}
       </span>
       {onSale ? (
         <>

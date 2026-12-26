@@ -36,7 +36,7 @@ function Bar() {
         className={
           hidden
             ? "sr-only"
-            : "fixed inset-x-0 bottom-0 z-20 border-t border-ink bg-paper print:hidden"
+            : "fixed inset-x-0 bottom-0 z-20 animate-bar-in border-t border-ink bg-paper print:hidden"
         }
       >
         <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 lg:px-6">

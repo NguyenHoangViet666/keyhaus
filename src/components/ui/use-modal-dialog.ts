@@ -1,6 +1,46 @@
 "use client";
 
-import { useEffect, useRef, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+
+/** A little longer than the way out in globals.css (`modal-motion`). */
+const LEAVE_MS = 200;
+
+/**
+ * What a dialog shows. It keeps its last content while it moves away, when
+ * the parent may already have forgotten what it was about. `session` counts
+ * the openings: as a `key` it gives every opening a fresh form.
+ *
+ * `content` must keep its identity while nothing in it changes (useMemo).
+ */
+export function useDialogContent<T extends object>(open: boolean, content: T) {
+  const [shown, setShown] = useState<{
+    open: boolean;
+    content: T | null;
+    session: number;
+  }>({ open, content: open ? content : null, session: 0 });
+
+  // Set while rendering, so the screen is never one render behind.
+  if (open && (!shown.open || shown.content !== content)) {
+    const session = shown.session + (shown.open ? 0 : 1);
+    setShown({ open, content, session });
+  } else if (!open && shown.open) {
+    setShown({ ...shown, open });
+  }
+
+  useEffect(() => {
+    if (open) return;
+    const timer = window.setTimeout(
+      () =>
+        setShown((now) =>
+          now.open || now.content === null ? now : { ...now, content: null },
+        ),
+      LEAVE_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [open]);
+
+  return shown;
+}
 
 /**
  * Drives a native <dialog> from React state: `showModal()` gives focus

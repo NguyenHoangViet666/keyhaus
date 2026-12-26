@@ -1,12 +1,12 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useId, type ReactNode } from "react";
+import { useId, useMemo, type ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 
 import { buttonClasses } from "./button";
-import { useModalDialog } from "./use-modal-dialog";
+import { useDialogContent, useModalDialog } from "./use-modal-dialog";
 
 export type DialogProps = {
   open: boolean;
@@ -44,29 +44,36 @@ export function Dialog({
   const descriptionId = useId();
   const close = dismissible ? onClose : () => {};
   const { ref, onBackdropClick } = useModalDialog(open, close);
+  const content = useMemo(
+    () => ({ title, description, children, footer }),
+    [title, description, children, footer],
+  );
+  const { content: shown, session } = useDialogContent(open, content);
 
   return (
     <dialog
       ref={ref}
+      // On its way out it is only a picture.
+      inert={!open}
       aria-labelledby={titleId}
-      aria-describedby={description ? descriptionId : undefined}
+      aria-describedby={shown?.description ? descriptionId : undefined}
       onClick={onBackdropClick}
       className={cn(
-        "m-auto w-[calc(100%-2rem)] rounded-xs border border-ink bg-paper p-0 text-ink shadow-overlay backdrop:bg-overlay open:animate-rise-in",
+        "modal-motion m-auto w-[calc(100%-2rem)] rounded-xs border border-ink bg-paper p-0 text-ink shadow-overlay [--away:0_10px] backdrop:bg-overlay",
         widths[size],
         className,
       )}
     >
-      {open ? (
-        <div className="flex max-h-[calc(100dvh-4rem)] flex-col">
+      {shown ? (
+        <div key={session} className="flex max-h-[calc(100dvh-4rem)] flex-col">
           <div className="flex items-start justify-between gap-4 border-b border-rule px-5 py-4">
             <div className="flex flex-col gap-1">
               <h2 id={titleId} className="text-lg leading-6">
-                {title}
+                {shown.title}
               </h2>
-              {description ? (
+              {shown.description ? (
                 <p id={descriptionId} className="text-sm text-ink-2">
-                  {description}
+                  {shown.description}
                 </p>
               ) : null}
             </div>
@@ -85,14 +92,14 @@ export function Dialog({
               </button>
             ) : null}
           </div>
-          {children ? (
+          {shown.children ? (
             <div className="relative overflow-y-auto px-5 py-4 text-sm leading-6">
-              {children}
+              {shown.children}
             </div>
           ) : null}
-          {footer ? (
+          {shown.footer ? (
             <div className="flex flex-col-reverse gap-2 border-t border-rule px-5 py-4 sm:flex-row sm:justify-end">
-              {footer}
+              {shown.footer}
             </div>
           ) : null}
         </div>

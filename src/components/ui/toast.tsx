@@ -27,6 +27,8 @@ export type ToastOptions = {
 type ToastItem = Required<Omit<ToastOptions, "description">> & {
   id: number;
   description?: string;
+  /** Closed, and on its way out. */
+  leaving: boolean;
 };
 
 type ToastContextValue = {
@@ -38,6 +40,8 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 const MAX_VISIBLE = 3;
 const DEFAULT_DURATION = 5000;
+/** As long as the way out takes below. */
+const LEAVE_MS = 180;
 
 /** `const { toast } = useToast(); toast({ title: "Đã thêm vào giỏ" })` */
 export function useToast(): ToastContextValue {
@@ -51,7 +55,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const nextId = useRef(1);
 
   const dismiss = useCallback((id: number) => {
-    setItems((current) => current.filter((item) => item.id !== id));
+    setItems((current) =>
+      current.map((item) =>
+        item.id === id ? { ...item, leaving: true } : item,
+      ),
+    );
+    window.setTimeout(
+      () => setItems((current) => current.filter((item) => item.id !== id)),
+      LEAVE_MS,
+    );
   }, []);
 
   const toast = useCallback((options: ToastOptions) => {
@@ -65,6 +77,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           description: options.description,
           tone: options.tone ?? "info",
           duration: options.duration ?? DEFAULT_DURATION,
+          leaving: false,
         },
       ].slice(-MAX_VISIBLE),
     );
@@ -155,7 +168,10 @@ function ToastCard({
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="pointer-events-auto relative flex animate-rise-in items-start gap-3 overflow-hidden rounded-xs border border-ink bg-ink py-3 pr-2 pl-4 text-paper"
+      className={cn(
+        "pointer-events-auto relative flex animate-rise-in items-start gap-3 overflow-hidden rounded-xs border border-ink bg-ink py-3 pr-2 pl-4 text-paper transition-[translate,opacity] duration-180 ease-in",
+        item.leaving && "pointer-events-none translate-x-8 opacity-0",
+      )}
     >
       <span
         aria-hidden

@@ -4,12 +4,15 @@ import {
   createContext,
   useContext,
   useId,
+  useLayoutEffect,
+  useRef,
   useState,
   type ComponentProps,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
 
+import { EASE_TRAVEL, motionAllowed } from "@/components/motion/motion";
 import { cn } from "@/lib/cn";
 
 type TabsContextValue = {
@@ -70,6 +73,29 @@ export function TabList({
   children,
   ...props
 }: ComponentProps<"div"> & { "aria-label": string }) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const { value } = useTabs("TabList");
+  const lastTab = useRef<HTMLElement | null>(null);
+
+  // The line under the new tab starts under the old one and slides over.
+  useLayoutEffect(() => {
+    const tab = listRef.current?.querySelector<HTMLElement>(
+      "[role='tab'][aria-selected='true']",
+    );
+    const from = lastTab.current;
+    lastTab.current = tab ?? null;
+    if (!tab || !from || from === tab || !motionAllowed()) return;
+    const shift = from.offsetLeft - tab.offsetLeft;
+    const scale = from.offsetWidth / Math.max(tab.offsetWidth, 1);
+    tab.animate(
+      [
+        { transform: `translateX(${shift}px) scaleX(${scale})` },
+        { transform: "none" },
+      ],
+      { duration: 260, easing: EASE_TRAVEL, pseudoElement: "::after" },
+    );
+  }, [value]);
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const tabs = Array.from(
       event.currentTarget.querySelectorAll<HTMLButtonElement>(
@@ -93,6 +119,7 @@ export function TabList({
 
   return (
     <div
+      ref={listRef}
       role="tablist"
       onKeyDown={onKeyDown}
       className={cn(
@@ -124,10 +151,8 @@ export function Tab({
       tabIndex={selected ? 0 : -1}
       onClick={() => select(value)}
       className={cn(
-        "-mb-px inline-flex h-11 shrink-0 items-center gap-2 border-b-2 px-4 text-sm font-medium whitespace-nowrap transition-colors duration-150 focus-visible:-outline-offset-2",
-        selected
-          ? "border-ink text-ink"
-          : "border-transparent text-ink-2 hover:text-ink",
+        "relative -mb-px inline-flex h-11 shrink-0 items-center gap-2 px-4 text-sm font-medium whitespace-nowrap transition-colors duration-150 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left focus-visible:-outline-offset-2",
+        selected ? "text-ink after:bg-ink" : "text-ink-2 hover:text-ink",
         "disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}

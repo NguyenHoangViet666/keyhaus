@@ -7,6 +7,7 @@ import { useId } from "react";
 import { cn } from "@/lib/cn";
 
 import { useHydrated } from "./use-hydrated";
+import { useThemeChange } from "./use-theme-change";
 
 const OPTIONS = [
   { value: "light", label: "Sáng", icon: Sun },
@@ -20,7 +21,8 @@ const OPTIONS = [
  * cannot know the stored choice.
  */
 export function ThemeSwitcher({ className }: { className?: string }) {
-  const { theme, setTheme } = useTheme();
+  const { theme } = useTheme();
+  const changeTheme = useThemeChange();
   const hydrated = useHydrated();
   const name = useId();
 
@@ -41,7 +43,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
               name={name}
               value={value}
               checked={hydrated ? theme === value : false}
-              onChange={() => setTheme(value)}
+              onChange={() => changeTheme(value)}
               className="sr-only"
             />
             <Icon aria-hidden className="size-3.5" />

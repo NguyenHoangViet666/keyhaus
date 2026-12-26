@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { AskForm } from "@/components/after-sales/ask-form";
 import { OwnReview } from "@/components/after-sales/own-review";
 import { Breadcrumbs } from "@/components/catalog/breadcrumbs";
+import { CARD_SIZES } from "@/components/catalog/card-photo";
 import { Markdown } from "@/components/catalog/markdown";
 import { ProductGrid } from "@/components/catalog/product-grid";
 import { ProductReviews } from "@/components/catalog/product-reviews";
@@ -15,6 +16,7 @@ import {
   RecordView,
 } from "@/components/catalog/recently-viewed";
 import { SectionHeading } from "@/components/catalog/section-heading";
+import { LandingPhoto } from "@/components/motion/photo-flight";
 import {
   brandHref,
   categoryHref,
@@ -87,7 +89,10 @@ function ProductSkeleton() {
       <span className="sr-only">Đang tải sản phẩm</span>
       <Skeleton className="h-5 w-72" />
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
-        <Skeleton className="aspect-[4/3]" />
+        <div className="relative border border-rule">
+          <Skeleton className="aspect-[4/3]" />
+          <LandingPhoto sizes={CARD_SIZES} />
+        </div>
         <div className="flex flex-col gap-4">
           <Skeleton className="h-4 w-24" />
           <Skeleton className="h-10 w-4/5" />

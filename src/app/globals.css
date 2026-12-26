@@ -136,30 +136,58 @@
   --shadow-*: initial;
   --shadow-overlay: 0 24px 48px -12px rgb(0 0 0 / 0.35);
 
-  --animate-fade-in: kh-fade-in 150ms ease-out;
-  --animate-slide-in-right: kh-slide-in-right 150ms ease-out;
-  --animate-slide-in-left: kh-slide-in-left 150ms ease-out;
-  --animate-rise-in: kh-rise-in 150ms ease-out;
+  /*
+   * Motion (DECISIONS.md, 2026-12-26): things move the way a key does. They
+   * go down fast, stop hard and come back with a small overshoot.
+   */
+  --ease-key: linear(0, 0.42 12%, 0.86 28%, 1.035 42%, 1.045 50%, 0.995 74%, 1);
+  --ease-travel: cubic-bezier(0.3, 0, 0.1, 1);
 
-  @keyframes kh-fade-in {
-    from {
-      opacity: 0;
-    }
-  }
-  @keyframes kh-slide-in-right {
-    from {
-      transform: translateX(100%);
-    }
-  }
-  @keyframes kh-slide-in-left {
-    from {
-      transform: translateX(-100%);
-    }
-  }
+  --animate-rise-in: kh-rise-in 220ms var(--ease-key) backwards;
+  --animate-bar-in: kh-bar-in 260ms var(--ease-key) backwards;
+  --animate-photo-in: kh-photo-in 260ms var(--ease-travel);
+  --animate-key-drop: kh-key-drop 420ms var(--ease-key) backwards;
+  --animate-mark-in: kh-mark-in 200ms var(--ease-key) backwards;
+  --animate-line-up: kh-line-up 260ms var(--ease-travel) backwards;
+  --animate-led: kh-led 700ms steps(1) 3;
+
   @keyframes kh-rise-in {
     from {
       opacity: 0;
-      transform: translateY(8px);
+      transform: translateY(12px);
+    }
+  }
+  @keyframes kh-bar-in {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes kh-photo-in {
+    from {
+      opacity: 0;
+      transform: translateX(var(--from, 24px));
+    }
+  }
+  /* Lands on the plate, goes down a little, comes back up. */
+  @keyframes kh-key-drop {
+    from {
+      opacity: 0;
+      transform: translateY(-20px);
+    }
+  }
+  @keyframes kh-mark-in {
+    from {
+      transform: scale(0);
+    }
+  }
+  @keyframes kh-line-up {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @keyframes kh-led {
+    50% {
+      opacity: 0.15;
     }
   }
 }
@@ -239,13 +267,233 @@
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * A pressed key. The travel is on `translate`, so it adds to whatever
+ * `transform` an element already has. Down in 50ms, back up with the spring.
+ */
+@utility press {
+  transition-property:
+    color, background-color, border-color, opacity, translate;
+  transition-duration: 150ms, 150ms, 150ms, 150ms, 240ms;
+  transition-timing-function: ease, ease, ease, ease, var(--ease-key);
+
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    translate: 0 2px;
+    transition-duration: 150ms, 150ms, 150ms, 150ms, 50ms;
+    transition-timing-function: ease, ease, ease, ease, ease-out;
+  }
+}
+
+/*
+ * A free-standing keycap, `--key` high with a visible front side of `--cap`.
+ * Under the pointer it goes down onto the plate: the side disappears.
+ */
+@utility keycap {
+  height: var(--key);
+  border-bottom-width: var(--cap, 3px);
+  transition:
+    border-bottom-width 240ms var(--ease-key),
+    margin-top 240ms var(--ease-key),
+    height 240ms var(--ease-key);
+
+  &:hover,
+  .group\/key:hover &,
+  .group\/key:active & {
+    --down: calc(var(--cap, 3px) - 1px);
+    height: calc(var(--key) - var(--down));
+    border-bottom-width: 1px;
+    margin-top: var(--down);
+    transition-duration: 60ms;
+    transition-timing-function: ease-out;
+  }
+}
+
+/* The Enter key of a finished order: pressed once, and it stays lit. */
+@utility keycap-enter {
+  animation: kh-enter 560ms ease-out 480ms both;
+}
+
+@keyframes kh-enter {
+  from {
+    background-color: var(--paper-2);
+    color: var(--ink);
+  }
+  24%,
+  40% {
+    height: calc(var(--key) - var(--cap) + 1px);
+    margin-top: calc(var(--cap) - 1px);
+    border-bottom-width: 1px;
+  }
+  40%,
+  to {
+    background-color: var(--signal);
+    color: var(--signal-ink);
+  }
+}
+
+/*
+ * A line that comes into a list: it opens up, and the lines below make room.
+ * Its content is clipped only meanwhile, or focus rings would be cut off.
+ */
+@utility line-in {
+  animation: kh-line-in 300ms var(--ease-travel) 180ms backwards;
+
+  & > * {
+    animation: kh-clip 480ms;
+  }
+}
+
+@keyframes kh-line-in {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@keyframes kh-clip {
+  from,
+  to {
+    overflow: clip;
+  }
+}
+
+/* Bar under a menu link, like the light bar under a key row. */
+@utility underbar {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+    background-color: var(--signal);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 220ms var(--ease-travel);
+  }
+  &:hover::after,
+  &:focus-visible::after {
+    transform: scaleX(1);
+  }
+}
+
+/*
+ * Top of a key of the banner keyboard. Lengths are units of the drawing: the
+ * cap goes down onto its side. It lights up at once and cools down slowly.
+ */
+@utility live-key {
+  animation: kh-ripple 520ms ease-out;
+  transition:
+    translate 240ms var(--ease-key),
+    fill 900ms ease-out;
+
+  [data-down] > & {
+    translate: 0 7px;
+    fill: var(--signal) !important;
+    transition:
+      translate 45ms ease-out,
+      fill 0s;
+  }
+}
+
+@keyframes kh-ripple {
+  22% {
+    translate: 0 7px;
+    fill: var(--signal);
+  }
+  60% {
+    translate: 0 -1px;
+  }
+}
+
+/*
+ * <dialog> in and out. `display` and `overlay` switch at the end of the way
+ * out, so it stays on top until it is gone.
+ */
+@utility modal-motion {
+  opacity: var(--opacity-away, 0);
+  translate: var(--away);
+  transition:
+    translate 160ms ease-in,
+    opacity 160ms ease-in,
+    overlay 160ms allow-discrete,
+    display 160ms allow-discrete;
+
+  &::backdrop {
+    opacity: 0;
+    transition:
+      opacity 160ms ease-in,
+      overlay 160ms allow-discrete,
+      display 160ms allow-discrete;
+  }
+
+  &:not([open]) {
+    pointer-events: none;
+  }
+
+  &[open] {
+    opacity: 1;
+    translate: 0 0;
+    transition-duration: 280ms;
+    transition-timing-function: var(--ease-travel);
+
+    &::backdrop {
+      opacity: 1;
+      transition-duration: 220ms;
+    }
+  }
+
+  @starting-style {
+    &[open] {
+      opacity: var(--opacity-away, 0);
+      translate: var(--away);
+    }
+    &[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}
+
+/* View transitions: the page stays clickable while one runs. */
+::view-transition {
+  pointer-events: none;
+}
+
+/* The other theme is pulled down over the page like a sheet of paper. */
+:root:active-view-transition-type(theme) {
+  &::view-transition-old(root) {
+    animation: none;
+  }
+  &::view-transition-new(root) {
+    animation: kh-sheet 420ms var(--ease-travel) both;
+    mix-blend-mode: normal;
+  }
+}
+
+@keyframes kh-sheet {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
-  ::after {
+  ::after,
+  ::backdrop {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
