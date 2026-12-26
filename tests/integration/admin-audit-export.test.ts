@@ -26,6 +26,7 @@ import { ACCOUNTS, auditOf, idOf, signInAs } from "./helpers/admin";
 import { form, resetBrowsers, switchBrowser } from "./helpers/next-request";
 import {
   createCustomer,
+  deliver,
   order,
   resetShop,
   type TestVariant,
@@ -211,6 +212,12 @@ describe("order export", () => {
   });
 
   it("follows the filters of the list, and writes them in the audit log", async () => {
+    // Seeded deliveries are completed once they are a week old (PLAN 6.5).
+    const { userId } = await createCustomer();
+    const placed = await order(userId, [[shop[0]?.id ?? 0, 1]]);
+    if (!placed.ok) throw new Error("order failed");
+    await deliver(placed.order.code, new Date());
+
     const params = { status: "delivered", method: "cod" };
     const list = await listOrders(readOrderFilters(params), 1);
     const entries = await auditOf(async () => {
